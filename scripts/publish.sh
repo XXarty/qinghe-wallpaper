@@ -10,7 +10,7 @@ if [[ -n $previous ]]; then
   [[ "$highest" == "$tag" ]] || { echo '版本号低于已发布版本。'; exit 1; }
 fi
 [[ "$(gh api "repos/$GITHUB_REPOSITORY/git/matching-refs/tags/$tag" --jq "map(select(.ref==\"refs/tags/$tag\"))|length")" == 0 ]]
-mac='Mac 测试包未进行 Developer ID 签名及 Apple 公证，系统可能阻止打开。'
+mac='Mac 测试包使用免费临时签名，未进行 Developer ID 签名及 Apple 公证，系统可能阻止打开。'
 if [[ "$SIGN_MACOS" == true ]]; then
   mac='两种 Mac 安装包均已使用 Developer ID 签名并通过 Apple 公证。'
 elif [[ -n $previous ]] && gh api "repos/$GITHUB_REPOSITORY/releases/latest" --jq .body | grep -q '均已使用 Developer ID 签名'; then

@@ -20,7 +20,7 @@ if (process.platform === 'darwin') {
     if (!symbols.includes('_qingheLocation' + name)) throw new Error('系统定位组件缺少接口 ' + name)
   }
   execFileSync('xcrun', [
-    'swiftc', '-swift-version', '5', '-Osize', '-target', arch + '-apple-macosx11.0',
+    'swiftc', '-swift-version', '5', '-parse-as-library', '-Osize', '-target', arch + '-apple-macosx11.0',
     '-framework', 'AppKit', 'build/UpdateMac.swift', '-o', '.native/QingheUpdate',
   ], { cwd: root, stdio: 'inherit' })
 }

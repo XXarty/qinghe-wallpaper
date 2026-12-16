@@ -100,6 +100,11 @@ if (process.platform === 'darwin' && process.argv[2]?.endsWith('.zip')) {
     const bundle = await unpack(process.argv[2], await fixture(t))
     const version = require('../package.json').version
     await inspect(bundle, version)
+    const exec = require('node:child_process').execFileSync
+    exec('/usr/bin/codesign', ['--verify','--deep','--strict',bundle])
+    const details = require('node:child_process').spawnSync('/usr/bin/codesign', ['-dv', '--verbose=4', bundle], { encoding: 'utf8' })
+    assert.equal(details.status, 0)
+    assert.match(details.stderr, /^(Signature=adhoc|Authority=Developer ID Application:)/m)
     await assert.rejects(inspect(bundle, version + '.invalid'))
     await verifyExecutable(join(bundle, 'Contents/Resources/QingheUpdate'), process.arch)
   })

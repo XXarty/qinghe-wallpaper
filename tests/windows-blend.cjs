@@ -40,6 +40,9 @@ function verify() {
       rects:[{ x, y, width:20, height:30 }], percent:50,
     }
     assert.ok(!child())
+    const through = () => hit(view, {x:32,y:22}, 4) // CWP_SKIPTRANSPARENT
+    const background = through()
+    assert.ok(background)
     layer.draw(input)
     const hwnd = child()
     assert.ok(hwnd)
@@ -52,10 +55,11 @@ function verify() {
       return [0,4,8,12].map(offset => box.readInt32LE(offset))
     }
     assert.deepEqual(bounds(), [x,y,x+20,y+30])
-    // Check the overlay can be skipped by hit testing, independently of
-    // its disabled state, without sending any actual user input.
-    assert.equal(hit(view, {x:32,y:22}, 0), hwnd)
-    assert.notEqual(hit(view, {x:32,y:22}, 4), hwnd) // CWP_SKIPTRANSPARENT
+    // Some versions already skip a transparent layered child with flags=0.
+    // Test that hit testing through the covered point still reaches the
+    // exact same underlying window as it did without the overlay.
+    assert.notEqual(background, hwnd)
+    assert.equal(through(), background)
     layer.draw({ ...input, rects:[{x:x+16, y:y+9, width:40, height:50}], percent:25 })
     assert.equal(child(), hwnd)
     assert.deepEqual(bounds(), [x+16,y+9,x+56,y+59])

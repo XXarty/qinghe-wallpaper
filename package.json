@@ -50,7 +50,8 @@
         "zip"
       ],
       "icon": "public/art/icon.png",
-      "identity": null,
+      "identity": "-",
+      "notarize": false,
       "extraResources": [
         {
           "from": ".native/QingheLocation.dylib",

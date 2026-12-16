@@ -97,4 +97,7 @@ private func passes(_ binary: String, _ arguments: [String]) -> Bool {
     alert("新版未能启动，已恢复原版。")
 }
 
-update()
+@main
+private struct QingheUpdate {
+    @MainActor static func main() { update() }
+}
