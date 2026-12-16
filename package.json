@@ -1,0 +1,66 @@
+{
+  "name": "qinghe-wallpaper",
+  "productName": "青禾",
+  "version": "0.3.0",
+  "private": true,
+  "description": "中式田园 3D 交互壁纸 · 番茄钟、种植与 Lo-fi",
+  "author": "Qinghe",
+  "type": "module",
+  "main": "desktop/main.cjs",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc --noEmit && vite build",
+    "test": "node --experimental-strip-types --test tests/*.test.ts desktop/*.test.cjs",
+    "start": "npm run build && electron .",
+    "pack": "npm run build && electron-builder --publish never"
+  },
+  "build": {
+    "appId": "com.xxarty.qinghe",
+    "directories": {
+      "output": "release"
+    },
+    "files": [
+      "dist/**",
+      "desktop/**/*.cjs",
+      "!desktop/*.test.cjs"
+    ],
+    "asarUnpack": [
+      "node_modules/koffi/**/*",
+      "node_modules/@koromix/**/*"
+    ],
+    "npmRebuild": false,
+    "artifactName": "Qinghe-${version}-${os}-${arch}.${ext}",
+    "win": {
+      "target": [
+        "nsis"
+      ],
+      "icon": "public/art/icon.png"
+    },
+    "mac": {
+      "target": [
+        "zip"
+      ],
+      "icon": "public/art/icon.png",
+      "identity": null,
+      "category": "public.app-category.productivity"
+    }
+  },
+  "dependencies": {
+    "@fontsource/cormorant-garamond": "^5.3.1",
+    "koffi": "^3.5.0",
+    "lucide-react": "^1.93.0",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "three": "^0.187.0"
+  },
+  "devDependencies": {
+    "@types/react": "^19.3.4",
+    "@types/react-dom": "^19.3.0",
+    "@types/three": "^0.187.0",
+    "@vitejs/plugin-react": "^6.3.1",
+    "electron": "^42.11.18",
+    "electron-builder": "^26.18.0",
+    "typescript": "^7.0.2",
+    "vite": "^8.4.4"
+  }
+}
