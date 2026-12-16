@@ -1,5 +1,31 @@
 # 青禾验证记录
 
+## 0.7.1 · 河里的鸭子和书桌上的猫
+
+[书房实录](images/companions.gif) · [菜圃实录](images/ducklings.gif) · [构建记录](https://github.com/XXarty/qinghe-wallpaper/actions/runs/49790980135) · [对应代码](https://github.com/XXarty/qinghe-wallpaper/commit/92cb07e5a6fb626837708bb3b927da802da9d26f)
+
+两段动图截自 1672 × 941 的青禾窗口，取景在窗边书桌和菜圃右侧河道。用浏览器测试时钟以每秒 8 帧采样，分别录了 42 秒和 35 秒，包含程序触发的摸猫与逗鸭。动图只在文档里，应用内由场景时钟驱动，壁纸模式每秒采样 5 次。
+
+- 本地 Node.js 24 通过 130 项测试，新增书房、菜圃和窄屏菜圃三条路线的转弯、方向、边界、追赶和跨周期连续性检查。
+- [Chrome](https://github.com/XXarty/qinghe-wallpaper/actions/runs/49790980135/job/153398201842) 检查了 1280 × 720、720 × 1280 和 1920 × 540 下两只鸭子各自的中心点和点击反馈，以及猫咪的呼吸与抬头、切换场景、节能、系统减少动态效果、宿主暂停与恢复。另在本地模拟桌面转发的点击，检查夜间灯光和页面隐藏后暂停、重新可见后继续。
+- [Windows](https://github.com/XXarty/qinghe-wallpaper/actions/runs/49790980135/job/153398202038) 通过 133 项单测，覆盖四档系统缩放、图标淡化窗口和打包设置窗口。[Apple 芯片](https://github.com/XXarty/qinghe-wallpaper/actions/runs/49790980135/job/153398202110) 和 [Intel Mac](https://github.com/XXarty/qinghe-wallpaper/actions/runs/49790980135/job/153398202186) 各通过 132 项单测、4 项打包后检查，含实际 ZIP 的更新检查。
+- [正式版](https://github.com/XXarty/qinghe-wallpaper/releases/tag/v0.7.1) 发布后，用 0.7.0 的更新逻辑访问公开源，分别取回三个独立版和 Wallpaper Engine 压缩包，核对文件长度和 SHA-256。模拟安装确认，在临时目录实际更新壁纸项目并验证备份。独立版在执行安装前停止，未替换个人设备上的应用。
+- Mac 两个包使用免费本地临时签名，未公证。Windows 未签名。真实桌面点击仍取决于宿主转发及系统权限，未在个人 Mac 上核验辅助功能授权。
+
+### 0.7.1 资源抽样
+
+在 Linux 的 1280 × 720 Chromium 中运行本地 Wallpaper Engine 包，关闭 WebGL，使用上海夏至夜间的场景。每次静置 6 秒再测量 10 秒。CPU 按单个逻辑核心 100% 计，PSS 合计整个浏览器进程树。录制和编码工作结束后，单独运行一轮得到以下结果。
+
+| 场景 | 平均 CPU | 采样末 PSS |
+| --- | ---: | ---: |
+| 书房 | 15.26% | 365 MiB |
+| 菜圃 | 9.27% | 360 MiB |
+| 书房，节能 | 1.39% | 384 MiB |
+| 菜圃，节能 | 1.99% | 376 MiB |
+| 菜圃，节能且宿主暂停 | 0.60% | 375 MiB |
+
+节能时环境动画暂停，仍会保留已加载的画面。这次采样的 CPU 降低，PSS 并没有下降。浏览器的缓存、场景切换顺序和机器负载都会影响结果。未测量 Windows 或 macOS 实机的 GPU 使用和电池续航。
+
 ## 0.7.0 · 当地日照、读诗、桌面淡化和应用内更新
 
 [Windows 更新窗口](images/updates.webp) · [Mac 更新窗口](images/updates-mac.webp) · [诗词](images/poem2.webp) · [当地日照](images/sun.webp) · [书房夜景](images/night.webp) · [菜圃夜景](images/night-garden.webp) · [河街傍晚](images/dusk-lane.webp) · [河街夜景](images/night-lane.webp)
