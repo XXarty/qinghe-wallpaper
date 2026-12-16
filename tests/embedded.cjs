@@ -111,6 +111,52 @@ async function native(browser) {
   await page.close()
 }
 
+async function fitScreens(browser) {
+  const page=await setup(browser)
+  await page.goto(entry('release/wallpaper-engine'))
+  const sizes=[[1366,768],[1280,800],[1093,615],[1024,768],[720,1280],[1680,720],[1920,540],[1200,675]]
+  const check=async(whole,garden)=>{
+    for (const [width,height] of sizes){
+      await page.setViewportSize({width,height})
+      const result=await page.evaluate(()=>{
+        const frame=document.querySelector('.paper-world').getBoundingClientRect()
+        const visible=document.querySelector('.painting').getBoundingClientRect()
+        const blocked=[...document.querySelectorAll('.pg-bed')].filter(el=>{
+          const r=el.getBoundingClientRect()
+          return document.elementFromPoint(r.x+r.width/2,r.y+r.height/2)?.closest('.pg-bed')!==el
+        }).map(el=>el.id)
+        return {
+          viewport:[visible.left,visible.top,visible.right,visible.bottom],
+          covered:frame.left<=0 && frame.top<=0 && frame.right>=innerWidth && frame.bottom>=innerHeight,
+          centered:Math.abs(frame.left+frame.right-innerWidth)<.05,
+          frame:[frame.width,frame.height],count:document.querySelectorAll('.pg-bed').length,blocked
+        }
+      })
+      const size=width+'x'+height
+      assert.deepEqual(result.viewport,[0,0,width,height],size)
+      assert(result.covered&&result.centered,size+' '+JSON.stringify(result))
+      if (whole)assert.deepEqual(result.frame,[width,height])
+      if (garden){
+        assert.equal(result.count,12)
+        assert.deepEqual(result.blocked,[],size+' '+result.blocked)
+      }
+    }
+  }
+  await page.locator('.embedded footer').waitFor()
+  await check(false,false)
+  await button(page,'去田园').click()
+  await check(false,true)
+  await button(page,'设置').click()
+  await page.getByRole('switch',{name:/拉伸铺满/}).click()
+  await button(page,'关闭').click()
+  await page.reload()
+  await page.locator('.stretch .pg-bed').first().waitFor()
+  await check(true,true)
+  await button(page,'逛河街').click()
+  await check(true,false)
+  await page.close()
+}
+
 async function test() {
   const browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH||undefined,args:['--disable-webgl']})
   const servers=[]
@@ -124,9 +170,9 @@ async function test() {
         origins[folder]=server.resolvedUrls.local[0]
       }
     }
-    await Promise.all([wallpaper(browser),native(browser)])
+    await Promise.all([wallpaper(browser),native(browser),fitScreens(browser)])
     assert.deepEqual(errors,[])
-    console.log('本地壁纸包、静置常显、跨年、时区、暂停与恢复、桌面点击转发和种田计时均通过。')
+    console.log('本地壁纸包、静置常显、跨年、时区、暂停与恢复、桌面点击转发、屏幕四边和 12 块地的点击位置均通过。')
   }finally{
     if(errors.length)console.error(errors)
     await browser.close()

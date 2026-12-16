@@ -8,6 +8,7 @@ const fs = require('node:fs')
 const path = require('node:path')
 const { pathToFileURL } = require('node:url')
 const { mount } = require('./native.cjs')
+const { wallpaperOptions, sceneBounds } = require('./layout.cjs')
 const { desktopInput, insets } = require('./pointer.cjs')
 
 const mac = process.platform === 'darwin'
@@ -29,7 +30,7 @@ function status() {
     platform: process.platform, supported, error,
     mode: wallpaper ? 'wallpaper' : 'window',
     direct: Boolean(wallpaper?.input?.ready),
-    insets: wallpaper ? insets(screen.getPrimaryDisplay()) : undefined,
+    insets: wallpaper ? insets(wallpaper.display) : undefined,
   }
 }
 
@@ -73,9 +74,12 @@ function updateTray() {
 }
 
 function resizeView(host) {
-  if (viewParent !== host || host.isDestroyed()) return
-  const { width, height } = host.getContentBounds()
-  scene.setBounds({ x: 0, y: 0, width, height })
+  if (quitting || viewParent !== host || host.isDestroyed()) return
+  const next = sceneBounds(host, wallpaper)
+  const current = scene.getBounds()
+  if (current.x || current.y || current.width !== next.width || current.height !== next.height) {
+    scene.setBounds(next)
+  }
 }
 
 function moveScene(host) {
@@ -134,32 +138,32 @@ function recover(message) {
 function showWallpaper() {
   if (!supported) throw new Error('当前系统仅支持交互窗口')
   if (!tray && !shortcutActive) throw new Error('托盘和快捷键均不可用，已保留交互窗口')
-  const bounds = screen.getPrimaryDisplay().bounds
   if (wallpaper) return
+  const display = screen.getPrimaryDisplay()
   const host = new BaseWindow({
-    ...bounds, ...(mac ? { type: 'desktop' } : {}),
-    title: '青禾', show: false, frame: false, hasShadow: false, skipTaskbar: true,
-    focusable: false, fullscreenable: false, enableLargerThanScreen: true, backgroundColor,
+    ...wallpaperOptions(display, mac), title:'青禾', backgroundColor,
   })
-  wallpaper = { host }
+  wallpaper = { host, display }
   host.setIgnoreMouseEvents(true)
   if (mac) host.setVisibleOnAllWorkspaces(true, { skipTransformProcessType: true })
   const native = mount(host)
   wallpaper.native = native
-  native.layout(bounds)
+  native.layout(display.bounds)
   // One live view, transferred intact. Audio, timers and unsaved edits never
   // have to be coordinated across a second copy of the renderer.
   moveScene(host)
   host.on('resize', () => resizeView(host))
+  // The WebContentsView can finish layout after the native window resizes.
+  host.contentView.on('bounds-changed', () => resizeView(host))
   host.on('closed', () => {
     if (wallpaper?.host === host) recover('系统关闭了桌面层，已返回交互窗口')
   })
   host.showInactive()
-  native.layout(bounds)
+  native.layout(display.bounds)
   resizeView(host)
   controller.hide()
   try {
-    wallpaper.input = desktopInput(host, screen.getPrimaryDisplay(), event => {
+    wallpaper.input = desktopInput(host, display, event => {
       if (!quitting && wallpaper?.host === host && !scene.webContents.isDestroyed()) {
         scene.webContents.send('qinghe:pointer',event)
       }
@@ -208,10 +212,11 @@ function refreshDesktop() {
   resizeTimer = setTimeout(() => {
     if (!wallpaper || quitting) return
     try {
-      const bounds = screen.getPrimaryDisplay().bounds
-      wallpaper.native.layout(bounds)
-      wallpaper.input?.resize(screen.getPrimaryDisplay())
-      resizeView(viewParent)
+      const display = screen.getPrimaryDisplay()
+      wallpaper.display = display
+      wallpaper.native.layout(display.bounds)
+      wallpaper.input?.resize(display)
+      resizeView(wallpaper.host)
       syncPower()
       notifyStatus()
     } catch {

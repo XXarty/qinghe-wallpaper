@@ -22,6 +22,16 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm test
+      - name: Verify real Windows client bounds in an isolated desktop host
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          npm run build
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          foreach ($factor in @("1", "1.25", "1.5", "2")) {
+            node node_modules/electron/cli.js --force-device-scale-factor=$factor tests/windows-layout.cjs
+            if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          }
       - run: npm run pack
         env:
           CSC_IDENTITY_AUTO_DISCOVERY: 'false'

@@ -41,6 +41,7 @@ function App(){
   const [selected,setSelected]=useState(-1)
   const [hover,setHover]=useState({id:'',x:0,y:0})
   const [message,setMessage]=useState('')
+  const [stretch,setStretch]=useState(stored.stretch===true)
   const [showClock,setShowClock]=useState(stored.clock!==false)
   const [paused,setPaused]=useState(false)
   const [awake,setAwake]=useState(false)
@@ -127,9 +128,9 @@ function App(){
     return ()=>clearTimeout(id)
   },[timer.until,field,timer.until?null:now,farm])
   useEffect(()=>{
-    try{localStorage.setItem(key,JSON.stringify({timer,farm,field,eco,lamp,bell,clock:showClock}))}
+    try{localStorage.setItem(key,JSON.stringify({timer,farm,field,eco,lamp,bell,stretch,clock:showClock}))}
     catch{notify('无法写入本地存档，请检查可用空间。')}
-  },[timer,farm,field,eco,lamp,bell,showClock,notify])
+  },[timer,farm,field,eco,lamp,bell,stretch,showClock,notify])
   useEffect(()=>{
     const next=tick(timer,now)
     if(next===timer)return
@@ -240,7 +241,7 @@ function App(){
   const areas=<div className="plotlist">{farm.plots.map((_,i)=><button key={i} onClick={()=>tend(i)}>
     <b>{pad(i+1)}</b>{describe(i)}</button>)}</div>
   const active=sound.playing||sound.rain+sound.stream+sound.birds>0
-  return <main className={(field?'outside':'inside')+(wallpaper?' embedded':'')} style={layout}>
+  return <main className={(field?'outside':'inside')+(wallpaper?' embedded':'')+(stretch?' stretch':'')} style={layout}>
     <PaperScene config={config} market={market} tips={tips}
       action={id=>handle.current(id)} hover={(id,x,y)=>setHover({id,x,y})}/>
     <header>{!hidden&&<Branding/>}<LocalTime paused={paused} visible={showClock&&!quiet} onMinute={setNow}/></header>
@@ -277,6 +278,7 @@ function App(){
       {panel==='plots'&&<Panel label="逐块照料" position="left" close={close}>{areas}</Panel>}
       {panel==='settings'&&<Panel label="设置" close={close}>
         <Setting text="显示实时时钟" value={showClock} icon={<Clock/>} onChange={()=>setShowClock(!showClock)}/>
+        <Setting text="拉伸铺满（不裁边）" value={stretch} icon={<Maximize/>} onChange={()=>setStretch(!stretch)}/>
         <Setting text="节能模式" value={eco} icon={<Leaf/>} onChange={()=>setEco(!eco)}/>
         <Setting text="计时结束提醒" value={bell} icon={<Bell/>} onChange={()=>setBell(!bell)}/>
         {!field&&<Setting text="窗边灯笼" value={lamp} icon={<Lamp/>} onChange={()=>setLamp(!lamp)}/>}

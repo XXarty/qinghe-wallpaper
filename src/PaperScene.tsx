@@ -70,9 +70,6 @@ export function PaperScene({config,action,hover,tips,market}:SceneActions&{confi
     document.addEventListener('visibilitychange',change)
     return ()=>document.removeEventListener('visibilitychange',change)
   },[])
-  useEffect(()=>{
-    if(area.current)area.current.scrollLeft=(area.current.scrollWidth-area.current.clientWidth)/2
-  },[field,market])
   const muted=eco||hidden||config.paused
   // Keep the street, tea steam and reflections on one slow clock. CSS
   // animation timelines stay paused between samples, including in wallpaper

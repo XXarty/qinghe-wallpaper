@@ -10,6 +10,7 @@ function handleOf(win) {
 
 function windowsAPI(koffi) {
   const user32 = koffi.load('user32.dll')
+  const dwm = koffi.load('dwmapi.dll')
   const ptr = 'void *'
   const fn = (name, ret, ...args) => user32.func(name, ret, args)
   return {
@@ -23,9 +24,29 @@ function windowsAPI(koffi) {
     setStyle: fn('SetWindowLongW', 'int32', ptr, 'int32', 'int32'),
     alpha: fn('SetLayeredWindowAttributes', 'int32', ptr, 'uint32', 'uint8', 'uint32'),
     clientPoint: fn('ScreenToClient', 'int32', ptr, ptr),
+    clientRect: fn('GetClientRect', 'int32', ptr, ptr),
+    windowRect: fn('GetWindowRect', 'int32', ptr, ptr),
+    attribute: dwm.func('DwmSetWindowAttribute','int32',[ptr,'uint32',ptr,'uint32']),
+    monitorAt: fn('MonitorFromPoint', ptr, koffi.struct({ x: 'int32', y: 'int32' }), 'uint32'),
+    monitorInfo: fn('GetMonitorInfoW', 'int32', ptr, ptr),
     metric: fn('GetSystemMetrics', 'int32', 'int32'),
     move: fn('SetWindowPos', 'int32', ptr, ptr, 'int32', 'int32', 'int32', 'int32', 'uint32'),
   }
+}
+
+function primaryPixels(api) {
+  // (0, 0) always lies on the primary screen. MONITORINFO.rcMonitor is the
+  // complete display, including the strip under the taskbar. rcWork starts
+  // at byte 20 and must not constrain the wallpaper.
+  const monitor = api.monitorAt({ x: 0, y: 0 }, 1) // MONITOR_DEFAULTTOPRIMARY
+  const info = Buffer.alloc(40)
+  info.writeUInt32LE(info.length)
+  if (monitor && api.monitorInfo(monitor, info)) {
+    const width = info.readInt32LE(12) - info.readInt32LE(4)
+    const height = info.readInt32LE(16) - info.readInt32LE(8)
+    if (width > 0 && height > 0) return { width, height }
+  }
+  return { width: api.metric(0), height: api.metric(1) }
 }
 
 function processOf(api, hwnd) {
@@ -73,8 +94,7 @@ function desktopLayer(api) {
   return layer
 }
 
-function attachWindows(api, hwnd) {
-  const { parent, after } = desktopLayer(api)
+function attachWindows(api, hwnd, { parent, after } = desktopLayer(api)) {
   const GWL_STYLE = -16
   const GWL_EXSTYLE = -20
   const WS_CHILD = 0x40000000
@@ -87,20 +107,61 @@ function attachWindows(api, hwnd) {
     api.setStyle(hwnd, GWL_EXSTYLE, api.style(hwnd, GWL_EXSTYLE) | WS_EX_LAYERED | WS_EX_TRANSPARENT)
     if (!api.alpha(hwnd, 0, 255, 2)) throw new Error('无法设置 Windows 桌面合成层')
   }
+  // Windows 11 can still paint a one-pixel accent line on a frameless
+  // host. Older builds ignore DWMWA_BORDER_COLOR and return E_INVALIDARG.
+  const none = Buffer.alloc(4)
+  none.writeUInt32LE(0xfffffffe) // DWMWA_COLOR_NONE
+  api.attribute(hwnd, 34, none, 4)
   api.adopt(hwnd, parent)
   const connected = () => api.parent(hwnd) === parent
   if (!connected()) throw new Error('Windows 拒绝挂载壁纸，请检查显示缩放与桌面权限')
 
+  let pixels
   function layout() {
-    // Screen (0,0) is the primary monitor. The shell may span displays to
-    // its left or above. These APIs use physical pixels in a DPI-aware app.
+    // Re-read both the monitor and its offset inside Explorer after every
+    // display change. A second monitor can sit to the left of or above it.
+    const { width, height } = primaryPixels(api)
     const point = Buffer.alloc(8)
-    const ok = connected() && api.clientPoint(parent, point)
-      && api.move(hwnd, after, point.readInt32LE(), point.readInt32LE(4),
-        api.metric(0), api.metric(1), 0x0010 | 0x0020) // NOACTIVATE | FRAMECHANGED
-    if (!ok) throw new Error('无法调整 Windows 桌面壁纸的位置')
+    if (!connected() || width <= 0 || height <= 0 || !api.clientPoint(parent, point)) {
+      throw new Error('无法调整 Windows 桌面壁纸的位置')
+    }
+    const x = point.readInt32LE(), y = point.readInt32LE(4)
+    const place = (left, top, w, h) => {
+      if (!api.move(hwnd, after, left, top, w, h, 0x0010 | 0x0020)) { // NOACTIVATE | FRAMECHANGED
+        throw new Error('无法调整 Windows 桌面壁纸的位置')
+      }
+    }
+    pixels = { width, height }
+    place(x, y, width, height)
+
+    // Only compensate measured non-client borders. GetWindowRect may include
+    // invisible resize margins even when a window has no painted title bar.
+    const client = Buffer.alloc(16), outer = Buffer.alloc(16)
+    if (!api.clientRect(hwnd, client)) return
+    const w = client.readInt32LE(8), h = client.readInt32LE(12)
+    if (w <= 0 || h <= 0 || (w === width && h === height) || !api.windowRect(hwnd, outer)) return
+    const dw = outer.readInt32LE(8) - outer.readInt32LE() - w
+    const dh = outer.readInt32LE(12) - outer.readInt32LE(4) - h
+    // Map the outer corner to client space to obtain the actual negative
+    // offsets, without assuming the four borders are symmetrical.
+    if ((dw > 0 || dh > 0) && api.clientPoint(hwnd, outer)) {
+      const dx = outer.readInt32LE(), dy = outer.readInt32LE(4)
+      if (dx <= 0 && -dx <= dw && dy <= 0 && -dy <= dh) {
+        place(x + dx, y + dy, width + dw, height + dh)
+      }
+    }
   }
-  return { layout, connected }
+
+  function contentSize({ scaleFactor }) {
+    if (!pixels || !Number.isFinite(scaleFactor) || scaleFactor <= 0) return
+    // Electron views use whole DIPs. Round outwards so the final physical
+    // pixel is painted, then let the exact native client area clip the excess.
+    return {
+      width: Math.ceil(pixels.width / scaleFactor),
+      height: Math.ceil(pixels.height / scaleFactor),
+    }
+  }
+  return { layout, connected, contentSize }
 }
 
 function macAPI(koffi) {
