@@ -4,18 +4,16 @@ import type { SceneActions, SceneState } from './world/scene'
 import { daylight } from './daylight'
 import './paper.css'
 
-const spots:[string,number,number,number,number][]=[
-  ['bao',23,28,12,28],['teaHouse',36,27,10,19],
-  ['flowers',13,38,15,31],['tea',23,61,15,16],
-  ['cat',60,63,14,16],['book',74,70,12,10],['lantern',73,12,9,32]
-]
-
-const roomSpots:typeof spots=[
-  ['bao',17,25,6,16],['teaHouse',23,23,7,14],
+const roomSpots:[string,number,number,number,number][]=[
+  ['duck',43,45,7.4,7],
   ['flowers',11,39,13,38],['tea',23,61,14,17],
   ['cat',37,60,10,11],['book',47,59,9,10],['lantern',68,16,8,23],
   ['chair',78,53,17,27],['shelf',56,29,9,36],['scroll',80,18,7,27],
   ['drawer',67,52,14,14]
+]
+
+const streetSpots:typeof roomSpots=[
+  ['bao',18,35,14,38],['teaHouse',34,32,11,30]
 ]
 
 // The white paper in the window opening acts as a luminance matte. Restrict
@@ -48,18 +46,19 @@ function Street({field}:{field:boolean}){
     <i className="mist buns"/>
   </div>
 }
-function Glints({field}:{field:boolean}){
+function Glints({field,market}:{field:boolean,market:boolean}){
   return <div className="glints" aria-hidden="true">
-    {Array.from({length:20},(_,i)=><i key={i} style={{
-      left:(field?79+i*3.353%15:53+i*7.64%28)+'%',top:(field?40:64)+i*5.79%21+'%',
+    {Array.from({length:10},(_,i)=><i key={i} style={{
+      left:(market?53+i*7.64%28:field?80+i*3.353%12:46+i*7.64%42)+'%',top:(market?64+i*5.79%21:field?47+i*5.79%15:78+i*4.79%17)+'%',
       width:(.26+i%4*.19)+'%',animationDelay:-i*.62+'s'
     }}/>)}
   </div>
 }
 
-export function PaperScene({config,action,hover,tips,nook}:SceneActions&{config:SceneState,nook:boolean,tips:Record<string,string>}){
-  const {field,now,lamp,eco,view,farm}=config
+export function PaperScene({config,action,hover,tips,market}:SceneActions&{config:SceneState,market:boolean,tips:Record<string,string>}){
+  const {field,now,lamp,eco,farm}=config
   const light=daylight(new Date(now))
+  const awake=light>.29
   const [touch,setTouch]=useState({key:'',n:0})
   const [hidden,setHidden]=useState(document.hidden)
   const area=useRef<HTMLDivElement>(null)
@@ -70,25 +69,48 @@ export function PaperScene({config,action,hover,tips,nook}:SceneActions&{config:
   },[])
   useEffect(()=>{
     if(area.current)area.current.scrollLeft=(area.current.scrollWidth-area.current.clientWidth)/2
-  },[field])
+  },[field,market])
   const muted=eco||hidden
+  // Keep the street, tea steam and reflections on one slow clock. CSS
+  // animation timelines stay paused between samples, including in wallpaper
+  // mode where compositor-only animations otherwise run at display refresh.
+  const progress=useRef(0)
+  useEffect(()=>{
+    if(muted||!area.current)return
+    const animations=area.current.getAnimations({subtree:true}).filter(a=>
+      a instanceof CSSAnimation&&['stroll','to-market','gait','curl','gleam'].includes(a.animationName))
+    if(!animations.length)return
+    const start=performance.now()-progress.current
+    const draw=()=>{
+      progress.current=performance.now()-start
+      for(const a of animations)a.currentTime=progress.current
+    }
+    draw()
+    const id=setInterval(draw,config.wallpaper?200:125)
+    return ()=>clearInterval(id)
+  },[field,market,muted,awake,config.wallpaper])
   const vars={'--night':1-light,'--glow':lamp?1:0} as CSSProperties
-  const sky={backgroundImage:'url(./art/'+(field?'garden':view)+'.webp)'}
-  return <div className={'painting'+(nook&&!field?' nook':'')+(muted?' still':'')} ref={area} style={vars}
+  const sky={backgroundImage:'url(./art/'+(market?'lane':field?'garden':'bank')+'.webp)'}
+  return <div className={'painting'+(!field?' nook':'')+(muted?' still':'')} ref={area} style={vars}
     onClick={()=>action('')} onPointerLeave={()=>hover('',0,0)}>
     <div className="paper-world">
-      <div className={'wash '+(field?'garden':'panorama')} style={sky}>
-        {(view==='lane'||field)&&light>.29&&<Street field={field}/>}
-        {(view==='lane'||field)&&!muted&&<Glints field={field}/>}
-        {field&&<PaperGarden farm={farm} now={now} action={action} hover={hover}/>}
+      <div className={'wash '+(market?'lane':field?'garden':'panorama')} style={sky}>
+        {field&&awake&&<Street field={!market}/>}
+        {!muted&&<Glints field={field} market={market}/>}
+        {field&&!market&&<PaperGarden farm={farm} now={now} action={action} hover={hover}/>}
         <div className="moonlight"/>
-        {view==='lane'&&!field&&<i className="shop-light"/>}
+        {!field&&<>
+          <i className="bank-edge"/>
+          <i className="window-light"/>
+          {touch.key==='duck'&&<i className="rings" key={touch.n}/>}
+        </>}
       </div>
       {!field&&<>
-        <div className="desk-art">{nook&&<RoomFrame/>}</div>
+        <div className="desk-art"><RoomFrame/></div>
         <div className="warmth"/>
         <i className="mist cuppa"/>
-        {(nook?roomSpots:spots).map(([key,x,y,w,h])=>view!=='lane'&&(key==='bao'||key==='teaHouse')?null:
+      </>}
+      {(!field||market)&&(market?streetSpots:roomSpots).map(([key,x,y,w,h])=>
           <button key={key} className={'spot spot-'+key} style={{left:x+'%',top:y+'%',width:w+'%',height:h+'%'}}
             aria-label={tips[key]} onPointerEnter={e=>{if(e.pointerType!=='touch')hover(key,e.clientX,e.clientY)}}
             onPointerLeave={()=>hover('',0,0)}
@@ -97,7 +119,6 @@ export function PaperScene({config,action,hover,tips,nook}:SceneActions&{config:
               {key==='cat'?'♡':key==='flowers'?'❀':key==='tea'?'♨':''}
             </span>}
           </button>)}
-      </>}
     </div>
   </div>
 }

@@ -69,7 +69,7 @@ function bed(i: number) {
 const beds = Array.from({length: ROWS * COLS}, (_, i) => bed(i))
 const sites = [
   { key: 'home', label: '回书房', style: box(110, 126, 78, 109) },
-  { key: 'bao', label: '包子铺', style: box(461, 101, 71, 44) },
+  { key: 'market', label: '逛河街', style: box(453, 94, 102, 60) },
 ]
 
 function placement(b: ReturnType<typeof bed>, info: PlotInfo) {

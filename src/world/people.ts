@@ -335,7 +335,7 @@ export function createPeople() {
     const shadow = contactShadow()
     root.add(mesh, shadow)
     mesh.name = role
-    return (t: number, light: number, along: boolean) => {
+    return (t: number, light: number) => {
       const alpha = ease(light, firstLight, firstLight + .14)
       mesh.visible = shadow.visible = alpha > .001
       if (!mesh.visible) return
@@ -346,9 +346,9 @@ export function createPeople() {
       mesh.material.opacity = shadow.material.opacity = alpha
       const local = t + offset
       const at = path?.(local)
-      const x = at?.x ?? (along ? 2 : -6.85)
+      const x = at?.x ?? -6.85
       // Let the long pole clear the canal edge while its carrier turns.
-      const lane = along && role==='seller' ? -16.55 : role === 'porter' ? z - .52 * ease(abs(x + 4.93), 8.34, 9.67) : z
+      const lane = role === 'porter' ? z - .52 * ease(abs(x + 4.93), 8.34, 9.67) : z
       mesh.position.set(x, -.3, lane)
       mesh.rotation.y = at?.heading ?? .075 * sin(t * .93)
       shadow.position.set(x + .045, -.289, lane + .02)
@@ -362,8 +362,8 @@ export function createPeople() {
     resident('guest', -19.5, .39, 13.88, route([-14.33, -6.85, 4.29, -6.85], 1.16)),
     resident('seller', -20.97, .1, 0),
   ]
-  function update(t: number, light: number, along=false) {
-    for (const step of street) step(t, light, along)
+  function update(t: number, light: number) {
+    for (const step of street) step(t, light)
   }
   update(0, 1)
   return { root, update }

@@ -1,6 +1,6 @@
 import { daylight } from '../daylight'
 import { createHome } from './homestead'
-import { createWindow, type View } from './window'
+import { createWindow } from './window'
 import { createCanal } from './canal'
 import * as T from 'three'
 import { createHouse } from './house'
@@ -10,7 +10,7 @@ import { createGarden } from './garden'
 import type { Farm } from '../farm/model'
 
 export type SceneState = {
-  field:boolean, view:View, eco:boolean, farm:Farm, lamp:boolean, now:number, wallpaper:boolean
+  field:boolean, eco:boolean, farm:Farm, lamp:boolean, now:number, wallpaper:boolean
 }
 export type SceneActions = {
   action:(key:string)=>void, hover:(key:string,x:number,y:number)=>void
@@ -28,7 +28,7 @@ export function createWorld(canvas:HTMLCanvasElement,initial:SceneState,events:S
   const drift=new T.Vector2()
   const ray=new T.Raycaster()
   const clock=()=>performance.now()/1000
-  let current=initial, seconds=0, prev=clock(), timer=0, awake=prev+2, shadowTime=0
+  let current=initial, seconds=0, prev=clock(), timer=0, awake=prev+(initial.eco?.08:2), shadowTime=0
   let disposed=false, ready=false
   const textures=new Map<string,T.Texture>()
   const loader=new T.TextureLoader()
@@ -42,9 +42,9 @@ export function createWorld(canvas:HTMLCanvasElement,initial:SceneState,events:S
   }
   const background=createCanal(load)
   const vista=createWindow(load)
-  scene.add(vista.mesh,background.people)
+  scene.add(vista.mesh)
   const watercolour=load('paper')
-  const house=createHouse(load('wood'),watercolour,load('sea'))
+  const house=createHouse(load('wood'),watercolour,load('scroll'))
   const cat=createCat()
   const outside=new T.Group()
   outside.position.set(10.5,-1.35,0)
@@ -97,15 +97,7 @@ export function createWorld(canvas:HTMLCanvasElement,initial:SceneState,events:S
     sun.position.copy(sun.target.position).add(new T.Vector3(-3,7,-3))
     house.root.visible=!field
     vista.mesh.visible=!field
-    if(!field)vista.choose(current.view)
     background.mesh.visible=field
-    // From the study the same street runs away from the window. Reuse
-    // each walk cycle, turning its axis by 90 degrees with the quay.
-    const people=background.people
-    people.visible=field||current.view==='lane'
-    if(field) people.position.set(0,0,0)
-    else people.position.set(-21.75,-.65,-18)
-    people.rotation.y=field?0:-Math.PI/2
     if(field) cat.root.position.set(14.4,-1.34,.48)
     else cat.root.position.set(1.84,.003,-.25)
     cat.root.rotation.y=field?.25:0
@@ -152,8 +144,8 @@ export function createWorld(canvas:HTMLCanvasElement,initial:SceneState,events:S
       eye.position.set(dx+.13,2.48+dy,z)
       eye.lookAt(dx*.46,1.58+dy*.45,0)
     }
-    if(field||current.view==='lane')background.update(t,level,!field)
-    if(!field)vista.update(t,level)
+    if(field)background.update(t,level)
+    else vista.update(t,level)
     grain.material.uniforms.amount.value=.055+.112*level
 
     sun.intensity=.43+1.78*level
@@ -185,7 +177,7 @@ export function createWorld(canvas:HTMLCanvasElement,initial:SceneState,events:S
     renderer.render(scene,eye)
     // No 60 Hz polling when still. An idle eco view only repaints on change.
     if(!active&&eco)return
-    const fps=active?(eco?16:28):wallpaper?5:8
+    const fps=active?(eco?9:28):wallpaper?5:8
     timer=window.setTimeout(frame,Math.max(10,1000/fps-(clock()-real)*1000))
   }
   function wake(duration=3,animate=false){
@@ -243,14 +235,21 @@ export function createWorld(canvas:HTMLCanvasElement,initial:SceneState,events:S
     if(key==='cat')cat.pet()
     else if(!current.field)house.act(key,seconds)
     events.action(key)
-    wake(4,true)
+    const moving=['cat','flowers','book','lantern','tea'].includes(key)
+    wake(moving?2.8:.1,moving)
   }
   function sync(next:SceneState){
     const old=current
     current=next
-    const changed=old.field!==next.field||old.view!==next.view||old.eco!==next.eco
+    const changed=old.field!==next.field||old.eco!==next.eco
     const minute=Math.floor(next.now/60000)!==Math.floor(old.now/60000)
-    const growth=old.farm!==next.farm||minute||changed
+    const stageChange=next.field&&next.farm.plots.some(plot=>{
+      if(!plot)return false
+      const step=8*3_600_000
+      const stage=(t:number)=>Math.min(3,Math.floor((t-plot.plantedAt)/step))
+      return stage(next.now)!==stage(old.now)
+    })
+    const growth=old.farm!==next.farm||stageChange||minute||changed
     if(changed)arrange()
     if(growth&&next.field)plots!.sync(next.farm,next.now)
     if(changed||growth||old.lamp!==next.lamp||old.wallpaper!==next.wallpaper){
@@ -288,6 +287,7 @@ export function createWorld(canvas:HTMLCanvasElement,initial:SceneState,events:S
       plots?.release()
       textures.forEach(t=>t.dispose())
       renderer.dispose()
+      renderer.forceContextLoss()
     }
   }
 }

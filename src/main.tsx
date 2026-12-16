@@ -1,10 +1,9 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { createRoot } from 'react-dom/client'
-import { ArrowRight, ShoppingBasket as Basket, Bell, EyeOff, House, Lamp, Leaf, Maximize, Minimize, Moon, Music2, Pause, Play, Settings as Settings2, Sprout, Sun, Timer as Clock, Wallpaper } from 'lucide-react'
+import { ArrowRight, ShoppingBasket as Basket, Bell, Box, EyeOff, House, Lamp, Leaf, Maximize, Minimize, Moon, Music2, Pause, Play, Settings as Settings2, Sprout, Sun, Timer as Clock, Wallpaper } from 'lucide-react'
 import { audio, defaultAudioSettings, type AudioSettings } from './audio'
 import { harvest, NAMES, plant, plotInfo, restoreFarm, water, type Crop } from './farm/model'
 import { restoreTimer, tick, toggle } from './timer'
-import type { View } from './world/window'
 import type { createWorld } from './world/scene'
 import { daylight } from './daylight'
 import { PaperScene } from './PaperScene'
@@ -55,9 +54,9 @@ function App(){
   const [timer,setTimer]=useState(()=>restoreTimer(stored.timer,now))
   const [sound,setSound]=useState<AudioSettings>(defaultAudioSettings)
   const [native,setNative]=useState<NativeStatus>()
+  const [market,setMarket]=useState(false)
   const [field,setField]=useState(stored.field===true)
   const [eco,setEco]=useState(stored.eco===true || (stored.eco==null && matchMedia('(prefers-reduced-motion: reduce)').matches))
-  const [view,setView]=useState<View>(stored.view==='sea'||stored.sea===true?'sea':stored.view==='rear'?'rear':'lane')
   const [lamp,setLamp]=useState(stored.lamp!==false)
   const [bell,setBell]=useState(stored.bell!==false)
   const [quiet,setQuiet]=useState(false)
@@ -66,7 +65,7 @@ function App(){
   const [selected,setSelected]=useState(-1)
   const [hover,setHover]=useState({id:'',x:0,y:0})
   const [message,setMessage]=useState('')
-  const [mode,setMode]=useState<'nook'|'desk'|'model'>(stored.mode==='model'||stored.mode==='desk'?stored.mode:'nook')
+  const [mode,setMode]=useState<'nook'|'model'>(stored.mode==='model'?'model':'nook')
   const scene=useRef<ReturnType<typeof createWorld>|null>(null)
   const canvas=useRef<HTMLCanvasElement>(null)
   const notice=useRef(0)
@@ -78,7 +77,7 @@ function App(){
   const wallpaper=native?.mode==='wallpaper'
   const hidden=quiet||wallpaper
   const date=new Date(now)
-  const config={field,view,eco,lamp,now,farm,wallpaper}
+  const config={field,eco,lamp,now,farm,wallpaper}
   const latest=useRef(config)
   latest.current=config
   const close=()=>setPanel(null)
@@ -93,15 +92,35 @@ function App(){
     }
     window.qinghe?.status().then(onStatus)
     const off=window.qinghe?.onStatus(onStatus)
-    const timerId=setInterval(update,1000)
     document.addEventListener('visibilitychange',update)
     document.addEventListener('fullscreenchange',full)
-    return ()=>{off?.();clearInterval(timerId);document.removeEventListener('visibilitychange',update);document.removeEventListener('fullscreenchange',full)}
+    return ()=>{off?.();document.removeEventListener('visibilitychange',update);document.removeEventListener('fullscreenchange',full)}
   },[notify])
+  // Between Pomodoros the clock only needs a minute refresh. While in the
+  // garden, also wake at the exact instant a crop enters a new growth stage.
   useEffect(()=>{
-    try{localStorage.setItem(key,JSON.stringify({timer,farm,field,eco,view,lamp,bell,mode}))}
+    const time=Date.now()
+    if(timer.until){
+      const id=window.setInterval(()=>setNow(Date.now()),1000)
+      return ()=>clearInterval(id)
+    }
+    let delay=60_000-time%60_000
+    if(field){
+      for(const plot of farm.plots){
+        if(!plot)continue
+        for(const hours of [8,16,24]){
+          const delta=plot.plantedAt+hours*3_600_000-time
+          if(delta>0)delay=Math.min(delta,delay)
+        }
+      }
+    }
+    const id=window.setTimeout(()=>setNow(Date.now()),delay+5)
+    return ()=>clearTimeout(id)
+  },[timer.until,field,timer.until?null:now,farm])
+  useEffect(()=>{
+    try{localStorage.setItem(key,JSON.stringify({timer,farm,field,eco,lamp,bell,mode}))}
     catch{notify('无法写入本地存档，请检查可用空间。')}
-  },[timer,farm,field,eco,view,lamp,bell,mode,notify])
+  },[timer,farm,field,eco,lamp,bell,mode,notify])
   useEffect(()=>{
     const next=tick(timer,now)
     if(next===timer)return
@@ -167,6 +186,8 @@ function App(){
     close()
     setMessage('')
     setHover({id:'',x:0,y:0})
+    setNow(Date.now())
+    if(market){setMarket(false);return}
     setField(!field)
     if(!field&&!stored.seen){
       stored.seen=true
@@ -180,26 +201,27 @@ function App(){
     if(panel){close();return}
     if(id.startsWith('plot-'))tend(Number(id.slice(5)))
     if(id==='home')go()
+    if(id==='market'&&field){setMessage('');setHover({id:'',x:0,y:0});setMarket(true)}
+    if(id==='duck')notify('水面漾开一圈涟漪，小鸭跟上了妈妈。')
     if(id==='bao')notify(daylight(date)>.12?'包子刚出笼，热气正好。':'包子铺收摊了，明早再来。')
     if(id==='teaHouse'){changeAudio({track:'tea',playing:true});notify('茶棚传来一曲《松窗煮茶》')}
     if(id==='lantern')setLamp(!lamp)
     if(id==='chair'){open('timer')}
     if(id==='drawer'){open('barn')}
     if(id==='shelf'){open('sound')}
-    if(id==='scroll'){setView(v=>v==='lane'?'rear':v==='rear'?'sea':'lane')}
     if(mode!=='model'){
       if(id==='cat')notify('小猫打了个呼噜，又眯上了眼。',1800)
       if(id==='tea')notify('茶汤正暖，歇一会儿。',1800)
       if(id==='flowers')notify('一枝春色入窗来。',1800)
     }
-    if(id==='book'){
+    if(id==='book'||id==='scroll'){
       const poems=['山光悦鸟性，潭影空人心。','小舟从此逝，江海寄余生。','采菊东篱下，悠然见南山。','松风吹解带，山月照弹琴。']
       notify(poems[last.current++%poems.length],3700)
     }
   }
   useEffect(()=>{
     const onKey=(e:KeyboardEvent)=>{
-      if(e.key==='Escape'){close();setQuiet(false)}
+      if(e.key==='Escape'){if(!panel&&!quiet)setMarket(false);close();setQuiet(false)}
       if(e.target instanceof HTMLInputElement||e.altKey||e.ctrlKey||e.metaKey||e.repeat)return
       if(e.key===' '&&!(e.target instanceof HTMLButtonElement)&&!panel){e.preventDefault();start()}
       if(e.key.toLowerCase()==='h'){close();setQuiet(x=>!x)}
@@ -234,8 +256,8 @@ function App(){
       scene.current=null
     }
   },[mode,notify])
-  useEffect(()=>{scene.current?.sync(config)},[field,view,lamp,now,farm,eco,wallpaper])
-  const tips:Record<string,string>={drawer:'查看收成',chair:'打开番茄钟',shelf:'打开随身听',scroll:'换一扇窗',home:'回书房',bao:'包子铺',teaHouse:'听一曲茶乐',tea:'斟一杯茶',flowers:'轻拂花枝',cat:'摸摸小猫',book:'翻一页书',lantern:lamp?'熄灯':'点灯'}
+  useEffect(()=>{scene.current?.sync(config)},[field,lamp,now,farm,eco,wallpaper])
+  const tips:Record<string,string>={market:'逛河街',duck:'逗逗小鸭',drawer:'查看收成',chair:'打开番茄钟',shelf:'打开随身听',scroll:'读一首诗',home:'回书房',bao:'包子铺',teaHouse:'听一曲茶乐',tea:'斟一杯茶',flowers:'轻拂花枝',cat:'摸摸小猫',book:'翻一页书',lantern:lamp?'熄灯':'点灯'}
   const tip=hover.id.startsWith('plot-')?describe(Number(hover.id.slice(5))):tips[hover.id]
   const areas=<div className="plotlist">{farm.plots.map((_,i)=><button key={i} onClick={()=>tend(i)}>
     <b>{pad(i+1)}</b>{describe(i)}</button>)}</div>
@@ -243,7 +265,7 @@ function App(){
   return <main className={field?'outside':'inside'}>
     {mode==='model'
       ? <canvas ref={canvas} aria-label={field?'田园 · 点击地块播种、浇水或采收':'书房 · 点击茶壶、花枝、小猫、灯笼或书卷'}/>
-      : <PaperScene config={config} tips={tips} nook={mode==='nook'}
+      : <PaperScene config={config} market={market} tips={tips}
         action={id=>handle.current(id)} hover={(id,x,y)=>setHover({id,x,y})}/>}
     {!hidden&&<>
       <div className="shade"/>
@@ -251,8 +273,8 @@ function App(){
       {tip&&!panel&&!message&&<span className="tip" style={{left:Math.min(innerWidth-145,Math.max(145,hover.x)),top:Math.max(48,hover.y-42)}}>{tip}</span>}
       <footer>
         <div className="travel">
-          <button onClick={go}>{field?<House/>:<Sprout/>}{field?'回书房':'去田园'}<ArrowRight className="arrow"/></button>
-          {field&&<button aria-label="谷仓" title="谷仓和种植手记" onClick={()=>open('barn')}><Basket/></button>}
+          <button onClick={go}>{field&&!market?<House/>:<Sprout/>}{market?'回菜圃':field?'回书房':'去田园'}<ArrowRight className="arrow"/></button>
+          {field&&!market&&<button aria-label="谷仓" title="谷仓和种植手记" onClick={()=>open('barn')}><Basket/></button>}
         </div>
         <div className="dock">
           <button onClick={()=>open('timer')} aria-label="番茄钟" title="番茄钟设置">
@@ -278,23 +300,14 @@ function App(){
       {panel==='barn'&&<Panel label="谷仓" position="left" close={close}><Barn farm={farm}/><button className="wide-btn" onClick={()=>open('plots')}>逐块照料</button></Panel>}
       {panel==='plots'&&<Panel label="逐块照料" position="left" close={close}>{areas}</Panel>}
       {panel==='settings'&&<Panel label="设置" close={close}>
-        {!field&&<div className="tabs" aria-label="场景视角">
-          <button aria-pressed={mode==='nook'} onClick={()=>setMode('nook')}>书房一角</button>
-          <button aria-pressed={mode==='desk'} onClick={()=>setMode('desk')}>临窗近景</button>
-          <button aria-pressed={mode==='model'} onClick={()=>setMode('model')}>立体视角</button>
-        </div>}
-        {!field&&<div className="tabs">
-          <button aria-pressed={view==='lane'} onClick={()=>setView('lane')}>前窗河街</button>
-          <button aria-pressed={view==='rear'} onClick={()=>setView('rear')}>后窗小河</button>
-          <button aria-pressed={view==='sea'} onClick={()=>setView('sea')}>山海远眺</button>
-        </div>}
+        <Setting text="立体互动" value={mode==='model'} icon={<Box/>} onChange={()=>{setMarket(false);setMode(mode==='model'?'nook':'model')}}/>
         <Setting text="节能模式" value={eco} icon={<Leaf/>} onChange={()=>setEco(!eco)}/>
         <Setting text="计时结束提醒" value={bell} icon={<Bell/>} onChange={()=>setBell(!bell)}/>
         {!field&&<Setting text="窗边灯笼" value={lamp} icon={<Lamp/>} onChange={()=>setLamp(!lamp)}/>}
         <button className="line setting" onClick={()=>{close();setQuiet(true);notify('轻点画面或按 H 恢复界面')}}><span><EyeOff/>隐藏界面</span><small>H</small></button>
         {native?.supported?<><button className="wide-btn" onClick={()=>{close();void window.qinghe?.setMode('wallpaper')}}><Wallpaper/>{native.interactive?'返回壁纸':'设为桌面壁纸'}</button>
           <p>托盘或 {native.platform==='darwin'?'⌘':'Ctrl'} + Shift + 空格进入交互，按 Esc 返回壁纸。</p></>:<p>壁纸挂载在 Windows 和 macOS 桌面版中可用。</p>}
-        <p>{eco?'节能已开启，空闲时暂停动画。':mode==='model'?'空闲时自动降帧。':'水彩视角按需加载图像。'}数据保存在本机。</p>
+        <p>{eco?'节能已开启，空闲时暂停动画。':mode==='model'?'立体模式空闲时自动降帧。':'水彩模式按需加载图像。'}数据保存在本机。</p>
       </Panel>}
     </>}
     {wallpaper&&timer.until&&<div className="running">{phaseName[timer.phase]}　{format(timer,now)}</div>}
