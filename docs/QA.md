@@ -1,5 +1,41 @@
 # 青禾验证记录
 
+## 0.7.0 · 当地日照、读诗、桌面淡化和应用内更新
+
+[Windows 更新窗口](images/updates.webp) · [Mac 更新窗口](images/updates-mac.webp) · [诗词](images/poem2.webp) · [当地日照](images/sun.webp) · [书房夜景](images/night.webp) · [菜圃夜景](images/night-garden.webp) · [河街傍晚](images/dusk-lane.webp) · [河街夜景](images/night-lane.webp)
+
+场景图来自 1440 × 810 的实际构建界面，时钟设为上海 2026 年 6 月 21 日，日出 04:50、日落 19:01。更新窗口使用独立页面和模拟桌面接口，未在用户设备上启动安装。可参阅[构建记录](https://github.com/XXarty/qinghe-wallpaper/actions/runs/49783461138)及[对应代码](https://github.com/XXarty/qinghe-wallpaper/commit/159a099f04089ea5dd343018bb411c0f0f08e294)。
+
+- 本地 Node.js 24 通过 127 项测试。对照 USNO 的八组日出和日落数据，每个时刻相差不到一分钟。另含极昼、极夜、跨日、夏令时切换，太阳高度按同一绝对时间计算。地形、海拔与云层对真实日照的影响未计入。
+- [Chrome](https://github.com/XXarty/qinghe-wallpaper/actions/runs/49783461138/job/153372394660) 检查了 36 首诗词中的代表篇目、翻页与进度、定位拒绝、城市和手填经纬度、天空和建筑与河水分层、室内开关灯、番茄钟、旧存档、地块点击与收成、暂停恢复、文件路径和更新窗口。
+- [Windows](https://github.com/XXarty/qinghe-wallpaper/actions/runs/49783461138/job/153372394173) 有 130 项单测通过。真实系统 API 在独立测试窗上验证 100%、125%、150%、200% 四档的屏幕覆盖，检查图标淡化子窗口的边界、移动、点击穿透、父窗口销毁与清理，并检查打包后的设置窗口。测试未改动真实 Explorer 的图标。
+- [Mac Apple 芯片](https://github.com/XXarty/qinghe-wallpaper/actions/runs/49783461138/job/153372394487) 与 [Mac Intel](https://github.com/XXarty/qinghe-wallpaper/actions/runs/49783461138/job/153372394533) 各通过 129 项单测及 4 项打包后检查。使用更新器展开两份实际 ZIP，检查应用标识、版本、处理器架构、更新助手和严格递归签名验证。两份均使用本地临时签名，已明确跳过公证。
+- 更新模拟覆盖三种应用包和已有 Wallpaper Engine 项目。校验版本、跳转域名、文件名、长度和 SHA-256。测试取消、迟到响应、拒绝篡改文件、拒绝不安全的路径与符号链接、用户确认、重试、备份和写入失败恢复。
+- 仍需在个人设备验证真实图标布局、透明效果、系统定位授权、登录及安装重启，尤其是多屏和第三方桌面。免费临时签名无法保证通过 Gatekeeper，Windows 安装包没有代码签名。此版未使用付费开发者身份、未提交公证，未验证受信任签名版的自动替换。
+
+### 0.7.0 资源抽样
+
+在 Linux 的 1280 × 720 Chromium 加载本地 Wallpaper Engine 构建，禁用 WebGL，设为上海夏至夜间，保留时钟，静置 6 秒后采样 10 秒。CPU 以单个逻辑核心为 100%，PSS 合计整个浏览器进程树，包括浏览器本身。两次采样的书房 CPU 有明显波动，下表为完成全部场景的一次。首次单独记录到普通书房 13.86%、节能书房 4.88%。不能把这些数值当成 Windows 或 Mac 的原生性能，也没有测量硬件 GPU 和续航。
+
+| 场景 | 平均 CPU | 采样末 PSS |
+| --- | ---: | ---: |
+| 书房 | 5.09% | 350 MiB |
+| 书房节能 | 3.89% | 337 MiB |
+| 菜圃节能 | 0.80% | 357 MiB |
+| 河街节能 | 1.89% | 361 MiB |
+| 宿主暂停 | 0.70% | 360 MiB |
+
+### 0.7.0 下载和校验
+
+[发布任务](https://github.com/XXarty/qinghe-wallpaper/actions/runs/49783461138/job/153375825438)在草稿阶段将四个附件与构建文件逐一比对，再提交至[公开发布页](https://github.com/XXarty/qinghe-wallpaper/releases/tag/v0.7.0)。发布后在 Linux 使用青禾更新模块和模拟的系统、版本参数，实际访问 GitHub 的 latest 接口，下载全部四个发布文件。检查跳转主机、文件长度、SHA-256 与安装前二次校验。最后一步用模拟安装回调，未运行下载的安装程序。另用真实发布的 Wallpaper Engine ZIP 在临时项目完成备份与更新，核对了新旧预览文件。当前版检查应用更新返回已是最新，仍可获取同版壁纸包。
+
+| 文件 | 字节 | SHA-256 |
+| --- | ---: | --- |
+| [Qinghe-0.7.0-mac-arm64.zip](https://github.com/XXarty/qinghe-wallpaper/releases/download/v0.7.0/Qinghe-0.7.0-mac-arm64.zip) | 128088276 | `b72f0fef2f8d388686c48e958cd75df5a7be763ed8a322f57fe79c209656f4ee` |
+| [Qinghe-0.7.0-mac-x64.zip](https://github.com/XXarty/qinghe-wallpaper/releases/download/v0.7.0/Qinghe-0.7.0-mac-x64.zip) | 135145328 | `e2c7a86c536045bb089f038ad9768721e1d9281aafff14a873a5780fac2d9e7c` |
+| [Qinghe-0.7.0-wallpaper-engine.zip](https://github.com/XXarty/qinghe-wallpaper/releases/download/v0.7.0/Qinghe-0.7.0-wallpaper-engine.zip) | 4609366 | `b017b7d5407afc8441eed8d51c2d4e1599675f6578c2662736eb49052fe13635` |
+| [Qinghe-0.7.0-win-x64.exe](https://github.com/XXarty/qinghe-wallpaper/releases/download/v0.7.0/Qinghe-0.7.0-win-x64.exe) | 121066010 | `f54987a551d2a2cf2e6b84a7104a482ad99e393d0c1a8442f1c4d41bdce0a692` |
+
 ## 0.6.0 · 斜窗远桥与桌面偏好
 
 - [白天静置](images/idle.webp)、[操作界面](images/study.webp)、[夜间](images/night-06.webp)为 1440 × 810 的实际构建页面截图，测试用本机时间模拟。核对近岸、邻居晾衣石阶、鸭子和右远处的桥。1200 × 675 下点 (511, 298) 触发逗鸭反馈。

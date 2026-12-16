@@ -12,12 +12,12 @@
 
 在 [GitHub Releases](https://github.com/XXarty/qinghe-wallpaper/releases/latest) 的 Assets 里按设备选择一个文件。**0.6 及更早的版本请先手动安装一次。** 升级时沿用原目录，保留本机存档。
 
-| 用法 | 文件名结尾 | 安装或导入 |
+| 用法 | 0.7.0 直接下载 | 安装或导入 |
 | --- | --- | --- |
-| Windows，已有 Wallpaper Engine | `wallpaper-engine.zip` | 整包解压到独立目录，在 Wallpaper Engine 中打开本地文件 `index.html` |
-| Windows 64 位，独立使用 | `win-x64.exe` | 运行安装程序，选择当前账户可写的专用安装目录 |
-| Mac，Apple 芯片 | `mac-arm64.zip` | 解压后把「青禾.app」拖到「应用程序」或自选文件夹 |
-| Mac，Intel | `mac-x64.zip` | 同上 |
+| Windows，已有 Wallpaper Engine | [`wallpaper-engine.zip`](https://github.com/XXarty/qinghe-wallpaper/releases/download/v0.7.0/Qinghe-0.7.0-wallpaper-engine.zip) | 整包解压到独立目录，在 Wallpaper Engine 中打开本地文件 `index.html` |
+| Windows 64 位，独立使用 | [`win-x64.exe`](https://github.com/XXarty/qinghe-wallpaper/releases/download/v0.7.0/Qinghe-0.7.0-win-x64.exe) | 运行安装程序，选择当前账户可写的专用安装目录 |
+| Mac，Apple 芯片 | [`mac-arm64.zip`](https://github.com/XXarty/qinghe-wallpaper/releases/download/v0.7.0/Qinghe-0.7.0-mac-arm64.zip) | 解压后把「青禾.app」拖到「应用程序」或自选文件夹 |
+| Mac，Intel | [`mac-x64.zip`](https://github.com/XXarty/qinghe-wallpaper/releases/download/v0.7.0/Qinghe-0.7.0-mac-x64.zip) | 同上 |
 
 0.7.0 的 Windows 安装包未签名，两个 Mac 包使用免费本地临时签名，未经 Developer ID 签名与 Apple 公证，系统可能阻止打开。后续版本的签名状态见发布页。首次打开会尝试将壁纸放在主屏幕桌面图标下方。旧用户沿用上次的模式。若显示普通窗口，可在右下角设置里选「设为桌面壁纸」。
 
@@ -33,7 +33,7 @@
 - Mac 点「继续安装」。测试包在访达里确认替换。已通过系统验证的签名包可在可写安装目录中更新并重新启动。已签名版本拒绝不同开发者团队或缺失签名的更新。
 - Windows 用户如需更新已导入的 Wallpaper Engine 项目，可在独立版的更新窗口点「检查壁纸包」，选择青禾专用文件夹，确认备份后更新，再让宿主重载。单独运行的 Web 壁纸没有写文件权限。
 
-[维护者指南 · Apple 签名和公证](docs/APPLE-SIGNING.md)
+[Windows 更新窗口](docs/images/updates.webp) · [Mac 更新窗口](docs/images/updates-mac.webp) · [Mac 免费构建与可选签名说明](docs/APPLE-SIGNING.md)
 
 ## 桌面与启动
 
