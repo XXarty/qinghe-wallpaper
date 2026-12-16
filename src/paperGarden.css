@@ -1,0 +1,99 @@
+.paper-garden,
+.paper-garden .pg-earth,
+.paper-garden .pg-hit,
+.paper-garden .pg-leaves,
+.paper-garden .pg-shower {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.paper-garden {
+  pointer-events: none;
+  touch-action: manipulation;
+}
+.paper-garden .pg-earth {
+  stroke: none;
+  fill: none;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.paper-garden .pg-light { transition: opacity .14s ease; }
+.paper-garden .pg-moisture { transition: opacity .52s ease; }
+.paper-garden .pg-site,
+.paper-garden .pg-bed {
+  position: absolute;
+  display: block;
+  appearance: none;
+  outline: none;
+  background: transparent;
+  border: 0;
+  padding: 0;
+}
+.paper-garden .pg-bed { pointer-events: none; }
+.paper-garden .pg-site,
+.paper-garden .pg-hit,
+.paper-garden .pg-leaves { pointer-events: auto; cursor: pointer; }
+.paper-garden .pg-site {
+  border-radius: 16%;
+  transition: box-shadow .17s;
+}
+.paper-garden .pg-site:hover,
+.paper-garden .pg-site:focus-visible {
+  box-shadow: inset 0 0 12px 1px #fff4bb8c, 0 0 11px 2px #fff1ba89;
+}
+.paper-garden .pg-plant {
+  position: absolute;
+  pointer-events: none;
+  background-image: url('/art/atlas.webp');
+  background-size: 800% 400%;
+  background-repeat: no-repeat;
+  transform-origin: 50% 79.3478%;
+  transition: transform .18s ease, filter .18s ease;
+  animation: pg-grow .42s ease-out;
+}
+.paper-garden .pg-bed[data-active] .pg-plant {
+  transform: scale(1.036);
+  filter: brightness(1.1) saturate(1.12);
+}
+.paper-garden .pg-leaves { clip-path: ellipse(23% 27% at 50% 51%); }
+.paper-garden .pg-stage-0 .pg-leaves { clip-path: ellipse(11% 9% at 50% 72%); }
+.paper-garden .pg-stage-1 .pg-leaves { clip-path: ellipse(14% 15% at 50% 64%); }
+.paper-garden .pg-stage-2 .pg-leaves { clip-path: ellipse(18% 21% at 50% 59%); }
+.paper-garden .pg-gleam {
+  position: absolute;
+  top: 32%;
+  right: 18%;
+  width: 7%;
+  aspect-ratio: 1;
+  background: #fff8be;
+  clip-path: polygon(50% 0,61% 39%,100% 50%,61% 61%,50% 100%,39% 61%,0 50%,39% 39%);
+}
+.paper-garden .pg-shower i {
+  position: absolute;
+  left: 26%;
+  bottom: 41%;
+  width: 2.7%;
+  aspect-ratio: .59;
+  border-radius: 55% 55% 86% 86%;
+  opacity: 0;
+  background: #c3f3fa;
+  box-shadow: 0 1px 2px #54777688;
+  animation: pg-water .52s cubic-bezier(.48,.01,.86,.64) both;
+}
+.paper-garden .pg-shower i:nth-child(2) { left: 33%; animation-delay: .14s; }
+.paper-garden .pg-shower i:nth-child(3) { left: 44%; animation-delay: .04s; }
+.paper-garden .pg-shower i:nth-child(4) { left: 56%; animation-delay: .18s; }
+.paper-garden .pg-shower i:nth-child(5) { left: 67%; animation-delay: .1s; }
+.paper-garden .pg-shower i:nth-child(6) { left: 62%; animation-delay: .02s; }
+.paper-garden .pg-shower i:nth-child(7) { left: 71%; animation-delay: .2s; }
+@keyframes pg-water {
+  from { opacity: 0; transform: translate(320%, -940%) rotate(15deg); }
+  22%, 78% { opacity: 1; }
+  to { opacity: 0; transform: translate(0, 20%) rotate(4deg); }
+}
+@keyframes pg-grow {
+  from { transform: scale(.74); opacity: .6; }
+  60% { transform: scale(1.04); }
+  to { transform: scale(1); opacity: 1; }
+}

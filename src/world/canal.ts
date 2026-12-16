@@ -9,7 +9,7 @@ import { createShops } from './shops'
 export function createCanal(load:(name:string)=>T.Texture){
   const mesh=new T.Group()
   const shops=createShops(),people=createPeople()
-  mesh.add(shops.root,people.root,createBridge())
+  mesh.add(shops.root,createBridge())
   const map=load('canal')
   const uniforms={day:{value:map},light:{value:1},seconds:{value:0}}
   const material=new T.ShaderMaterial({
@@ -94,10 +94,10 @@ export function createCanal(load:(name:string)=>T.Texture){
   geometry.setIndex(indices)
   mesh.add(new T.Mesh(geometry,material))
 
-  return {mesh,shops:shops.root,people:people.root,update(t:number,light:number){
+  return {mesh,shops:shops.root,people:people.root,update(t:number,light:number,along=false){
     uniforms.seconds.value=t
     uniforms.light.value=light
-    people.update(t,light)
-    shops.update(t,light)
+    people.update(t,light,along)
+    if(!along)shops.update(t,light)
   }}
 }

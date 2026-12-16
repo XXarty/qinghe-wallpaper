@@ -1,9 +1,9 @@
 {
   "name": "qinghe-wallpaper",
   "productName": "青禾",
-  "version": "0.3.0",
+  "version": "0.4.0",
   "private": true,
-  "description": "中式田园 3D 交互壁纸 · 番茄钟、种植与 Lo-fi",
+  "description": "江南水彩交互壁纸 · 番茄钟、种植与 Lo-fi",
   "author": "Qinghe",
   "type": "module",
   "main": "desktop/main.cjs",
