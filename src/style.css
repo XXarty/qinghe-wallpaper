@@ -67,14 +67,14 @@ nav button svg{height:1.44em;width:1.44em}
 .tip,.notice{z-index:4;pointer-events:none;position:absolute;transform:translate(-50%,-50%);padding:.62em 1.25em;font-size:15px;background:#1f392feb;box-shadow:0 4px 20px #0002;border:1px solid #f5ddb54a;border-radius:24px;white-space:nowrap}
 .notice{left:50%;top:17%;max-width:92%;white-space:normal;text-align:center;line-height:1.62}
 .dismiss{position:absolute;inset:0;z-index:2}
-.panel{position:absolute;width:min(342px,92vw);z-index:4;bottom:calc(var(--foot) + 70px);right:var(--edge);color:var(--ink);
+.panel{position:absolute;width:min(342px,92vw);z-index:4;bottom:calc(var(--foot) + 70px);right:calc(var(--edge) + var(--safe-right,0px));color:var(--ink);
   padding:20px 23px 22px;border:1px solid #ffffff99;background:#fbf8edf7;border-radius:19px;box-shadow:0 12px 60px #0b191650,0 2px 8px #12130922;
-  max-height:calc(100% - var(--foot) - 96px);overflow:auto;font:14px/1.58 system-ui,'Microsoft YaHei',sans-serif;
+  max-height:calc(100% - var(--foot) - 96px - var(--safe-top,0px));overflow:auto;font:14px/1.58 system-ui,'Microsoft YaHei',sans-serif;
   animation:open .22s ease-out;scrollbar-width:thin;overscroll-behavior:contain}
 @keyframes open{from{opacity:0;margin-bottom:-6px}to{opacity:1;margin-bottom:0}}
 .panel:before{position:absolute;inset:0 19px auto;height:2px;background:linear-gradient(90deg,transparent,#bd9c59,transparent);content:''}
 .panel.center,.seedbox{left:50%;right:auto;transform:translateX(-50%)}
-.panel.left{right:auto;left:var(--edge)}
+.panel.left{right:auto;left:calc(var(--edge) + var(--safe-left,0px))}
 .panel.seedbox{width:min(385px,92vw);bottom:50%;transform:translate(-50%,50%);max-height:90%}
 .panel-title,.line,.song,.stock>div,.timer-actions,.transport,.mix,.tabs{display:flex;align-items:center}
 .panel-title,.line,.stock>div{justify-content:space-between}
@@ -122,6 +122,12 @@ h2{font:28px/1.25 Brush,'Songti SC',serif;letter-spacing:.08em;margin:0}
 .guide p{margin:8px 0}
 .plotlist button{display:flex;justify-content:flex-start;width:100%;text-align:left;background:#24392d0b;border-radius:6px;margin-top:5px;font-size:13px;padding:6px}
 .plotlist b{opacity:.6}
+@media (max-height:690px){
+  .embedded .panel{padding:13px 20px 15px}
+  .embedded .setting{padding:7px 0}
+  .embedded .panel-title{margin-bottom:6px}
+  .embedded .panel p{margin-top:8px;line-height:1.5}
+}
 @media (max-width:780px){
   .travel{font-size:21px;gap:.32em}.travel button{gap:5px}.travel .arrow{display:none}
   .dock{font-size:14px;padding:0 .7em;gap:.5em}.date span{font-size:15px}

@@ -70,7 +70,7 @@ async function native(browser) {
     window.qinghe={
       status:async()=>({mode:'wallpaper',direct:true,supported:true,platform:'win32',
         insets:{top:0,bottom:44,left:0,right:0}}),
-      onStatus:()=>()=>{},
+      onStatus:fn=>{window.changeDisplay=fn;return ()=>{}},
       onResume:fn=>{window.resume=fn;return ()=>{}},
       onPointer:fn=>{window.point=fn;return ()=>{}},
       notify:()=>{}
@@ -108,6 +108,19 @@ async function native(browser) {
   await page.evaluate(()=>window.resume())
   await clock(page,'00:02:17','一月一日　周五')
   await save(()=>JSON.parse(localStorage.getItem('qinghe.v1')).timer.done===1)
+  // Simulate a side taskbar after changing screens. Only chrome and menus
+  // move inwards. The painting keeps the entire desktop rectangle.
+  await page.setViewportSize({width:1093,height:615})
+  for(const [side,menu] of [['right','设置'],['left','谷仓']]){
+    await page.evaluate(async side=>window.changeDisplay({...await window.qinghe.status(),
+      insets:{left:0,top:44,right:0,bottom:0,[side]:72}}),side)
+    await page.waitForFunction(side=>document.querySelector('main').style.getPropertyValue('--safe-'+side)==='72px',side)
+    await press(menu)
+    const box=await page.getByRole('dialog').boundingBox()
+    assert(box.y>=44 && (side==='right' ? box.x+box.width<=1093-72 : box.x>=72))
+    assert.deepEqual(await page.locator('.painting').boundingBox(),{x:0,y:0,width:1093,height:615})
+    await press('关闭')
+  }
   await page.close()
 }
 

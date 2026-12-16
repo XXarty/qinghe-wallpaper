@@ -1,6 +1,15 @@
 # 青禾 0.5 验证记录
 
-## 测试对象
+## 0.5.1 · 屏幕边缘
+
+[当前构建与下载](https://github.com/XXarty/qinghe-wallpaper/actions/workflows/desktop.yml) · [Windows 桌面使用说明](../desktop/README.md)
+
+- 本地 Node.js 24 的 52 项测试通过。新增主屏切换、物理边框补偿、任务栏工作区、分数缩放、窗口圆角和普通窗口回退检查。
+- Windows 构建机上，`tests/windows-layout.cjs` 在独立隐藏的 Electron 父子窗口里运行实际 Win32 与渲染代码。启动进程时分别指定 1、1.25、1.5、2 倍显示缩放，核对客户区物理原点、四边尺寸和内容视图。未更改系统缩放或接管构建机的 Explorer 桌面。
+- `tests/embedded.cjs` 在 1366×768、1280×800、1093×615、1024×768、720×1280、1680×720、1920×540 和 1200×675 视口之间切换，检查画面没有露底、居中、拉伸设置重启保持以及 12 块地中心的实际命中。在桌面模拟中再检查左右任务栏和顶部保留区。
+- 仍需在用户的 Windows 桌面确认 Explorer 合成后的屏幕边缘、任务栏自动隐藏及混合缩放多屏效果。下方下载校验值和性能抽样仅对应历史 0.5.0 版本。
+
+## 0.5.0 · 历史验证
 
 [运行代码 39e1dc1](https://github.com/XXarty/qinghe-wallpaper/commit/39e1dc12d30949cc163f057032018233b2f87927) · [GitHub Actions 和下载包](https://github.com/XXarty/qinghe-wallpaper/actions/runs/49771468354)
 
@@ -9,7 +18,7 @@
 - GitHub Actions 的 Ubuntu 任务使用 Chrome 从磁盘直接打开 `index.html`，执行两组交互测试。下载生成的壁纸 ZIP 并校验通过。共 17 个文件，与本地构建逐一比对，路径和内容相同。压缩包 4,528,884 字节，散列值与 GitHub 记录一致。
 - Windows 和 macOS 测试会加载相应原生库并检查接口。桌面命中测试用模拟系统对象，未在用户的真实桌面读取鼠标、安装或卸载软件。独立包未签名，未经 Apple 公证。
 
-### 构建产物
+### 历史构建产物（0.5.0）
 
 四个任务均已通过并完成上传。下表为 GitHub Actions 记录的外层 ZIP 的 SHA-256。下载需要登录 GitHub，构建产物保留至 2027 年 3 月 16 日。之后可在 Actions 重新运行工作流。
 
