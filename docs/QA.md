@@ -5,8 +5,26 @@
 - [白天静置](images/idle.webp)、[操作界面](images/study.webp)、[夜间](images/night.webp)为 1440 × 810 的实际构建页面截图，测试用本机时间模拟。核对近岸、邻居晾衣石阶、鸭子和右远处的桥。1200 × 675 下点 (511, 298) 触发逗鸭反馈。
 - Node.js 24 本地 85 项测试通过。包括模拟 Explorer 身份变化、外观冲突、恢复记录损坏、注册登录项被系统拒绝、高对比度、桌面与窗口切换和存档升级。测试不触碰用户真实图标、任务栏或登录项。
 - Chromium 验证了桌面入口、切景配色消息、侧边任务栏和底边预留区域、计时与种植回归。独立[设置窗口示例](images/options.webp)使用模拟系统状态。验证滑块快速调节合并写入、失败提示、Mac 隐藏专属项以及关闭时等待最后一次保存。
-- Windows 构建任务在隔离窗口中以 Electron 打开打包后的设置页面，用内存状态验证读取、推送、调节和关闭。[构建记录](https://github.com/XXarty/qinghe-wallpaper/actions/workflows/desktop.yml)可查看每次运行结果。
+- [Windows 构建任务](https://github.com/XXarty/qinghe-wallpaper/actions/runs/49777085666/job/153350399240)的隔离窗口在 100%、125%、150%、200% 下均覆盖 1024 × 768 物理区域。构建后用 Electron 从 `app.asar` 打开真实设置窗口，使用内存状态验证读取、推送、调节和关闭。生成未签名的 `Qinghe-0.6.0-win-x64.exe` 安装程序和卸载器。
+- 本地以 1366 × 768、1920 × 1080、2560 × 1440、3440 × 1440、3840 × 2160 五种屏幕组合检查了任务栏位置、设置入口、鸭子与水光移动方向。GitHub 上的 Wallpaper Engine 包已下载，ZIP 校验值与构建记录一致，17 份文件与本地产物逐一比对相同。用本地项目对照系统时钟，在约 8 秒内采样 40 次均相符，允许整秒交界 100 毫秒的刷新时间。
 - 仍需在带真实 Explorer 的 Windows 10、11 和 macOS 实机检查登录启动、卸载、图标点击、透明任务栏、正常退出及强制结束后重开。新版 Windows 11 的任务栏可能只透出壁纸底色。另需按下文流程测量各平台功耗。
+
+### 0.6.0 下载与校验
+
+[代码 191810a](https://github.com/XXarty/qinghe-wallpaper/commit/191810afc78f49942556622061f8409237da290d) 的[四项构建](https://github.com/XXarty/qinghe-wallpaper/actions/runs/49777085666)全部成功。下表为 GitHub Actions 记录的外层 ZIP 信息。下载需要登录 GitHub，产物过期后可重新运行工作流。
+
+| 下载 | 大小 | SHA-256 |
+| --- | ---: | --- |
+| [Qinghe-Wallpaper-Engine](https://github.com/XXarty/qinghe-wallpaper/actions/runs/49777085666/artifacts/16988761456) | 4.60 MB | `c7908a3af018d80702716c3e40f71b03de279856da518d0e414635a6712e0226` |
+| [Qinghe-macos-latest](https://github.com/XXarty/qinghe-wallpaper/actions/runs/49777085666/artifacts/16988176456) | 128.81 MB | `f80713c48d6a4f003a58446a6d30229447ea11b1fa7f5ee0459ca01dec272c47` |
+| [Qinghe-macos-15-intel](https://github.com/XXarty/qinghe-wallpaper/actions/runs/49777085666/artifacts/16987243297) | 132.89 MB | `fc48bc86465826812a530a8c4fb5987546a525c855ac57b126a5953acb8dc50c` |
+| [Qinghe-windows-latest](https://github.com/XXarty/qinghe-wallpaper/actions/runs/49777085666/artifacts/16986588891) | 121.03 MB | `bc7faa09a622fba496dc41a9c6a1c7641d680294d226e1d7c5f33485793223a6` |
+
+### 0.6.0 性能抽样
+
+在 Linux 的 1280 × 720 Chromium 中用 Web 壁纸项目抽样，禁用 WebGL，显示实时时钟，静置 6 秒后采样 10 秒。CPU 以一个逻辑核心为 100%，内存取整个测试浏览器进程树的 PSS。书房普通模式为 5.09% 和 273 MiB，节能模式为 3.99% 和 261 MiB。菜圃节能模式为 2.09% 和 279 MiB，连续切换 20 次后为 2.79% 和 350 MiB。
+
+另一次调试中，快速切换 80 次时内存从 324 MiB 增至 444 MiB，主动触发测试浏览器垃圾回收后为 320 MiB。频繁切景会暂时增加内存占用。应用本身没有强制回收操作。以上短测不能代表设备长期占用，也未测量独立版、硬件 GPU 或实际耗电。
 
 ## 0.5.1 · 屏幕边缘
 
@@ -37,7 +55,7 @@
 | [Qinghe-macos-latest](https://github.com/XXarty/qinghe-wallpaper/actions/runs/49771468354/artifacts/16985612165) | 128.73 MB | `2fbdce9bd7940748d528c3d44916ecc3f89639a9179dd267554975864c8a55a2` |
 | [Qinghe-macos-15-intel](https://github.com/XXarty/qinghe-wallpaper/actions/runs/49771468354/artifacts/16986710115) | 132.80 MB | `cc12e889986b3e242a96fa3af5370da986375df1d3a3d422d57044821a98f69a` |
 
-## 浏览器回归
+## 0.5.0 浏览器回归
 
 另外把从 GitHub 下载的 ZIP 解压，在本地临时服务器上使用真实时钟测试，不注入模拟时间。约 8 秒内每 200 毫秒比对一次，40 次读数都与本机相符（允许整秒交界的 100 毫秒刷新时间）。观察到时间从 18:11:47 逐秒走到 18:11:55。再开始专注，等待工具栏收起，右上角显示 18:12:01，底部小钟显示「专注 24:55」。
 
@@ -67,7 +85,7 @@ node tests/options.cjs
 
 如已有 Chromium，可将环境变量 `CHROMIUM_PATH` 指向程序文件。受管理浏览器禁止打开本地文件时，设置 `TEST_LOCAL_HTTP=1` 可通过临时本地服务器验证同一套资源。本地云端采用该方式，GitHub Actions 另行验证了直接打开本地文件。
 
-## 性能抽样
+## 0.5.0 性能抽样
 
 Linux Chromium，1280 × 720，禁用 WebGL，使用 Web 壁纸项目。时区为伦敦，白天，时钟按秒更新，未启动番茄钟或音频。每个状态静置约 6 秒让工具栏收起，再采样 10 秒。CPU 按专用浏览器进程树的用户态和内核态时间增量折算，100% 代表一个逻辑核心。内存为末次采样的合计 PSS，包含浏览器和分摊的共享页。
 
