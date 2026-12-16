@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; font-src 'self'; base-uri 'none'; form-action 'none'">
+  <title>青禾 · 桌面与启动</title>
+  <link rel="stylesheet" href="options.css">
+  <script src="options.js" defer></script>
+</head>
+<body>
+  <header>
+    <div class="brand" aria-hidden="true">
+      <svg viewBox="0 0 51 27">
+        <circle cx="30" cy="8" r="6" fill="#ce794e" stroke="none"/>
+        <path d="M1 20C11 18 14 6 21 8Q24 9 31 16M16 20C25 20 30 12 36 13S45 19 50 20M12 23q6-2 14-1t14 0m-18 3q4-1 10 0"/>
+      </svg>
+      青禾
+    </div>
+    <h1>桌面与启动</h1>
+    <button type="button" id="close" aria-label="关闭" title="关闭">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg>
+    </button>
+  </header>
+  <main>
+    <section id="desktop" aria-label="桌面外观" hidden>
+      <div class="row">
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <rect x="3" y="3" width="7" height="7" rx="1.6"/><rect x="14" y="3" width="7" height="7" rx="1.6"/>
+          <rect x="3" y="14" width="7" height="7" rx="1.6"/><rect x="14" y="14" width="7" height="7" rx="1.6"/>
+        </svg>
+        <label for="icons">桌面图标不透明度</label>
+        <button type="button" id="restore-icons" aria-label="还原图标不透明度" title="还原为 100%" hidden>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 4.5v6h6M4 10a8.3 8.3 0 1 1 1.4 7.5"/></svg>
+        </button>
+        <output id="percent" for="icons">100%</output>
+      </div>
+      <input id="icons" type="range" min="10" max="100" step="5" value="100" aria-describedby="icon-note" disabled>
+      <p class="note" id="icon-note" role="status" hidden></p>
+      <label class="row" for="tint">
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <rect x="2.5" y="4" width="19" height="16" rx="2.5"/>
+          <path d="M3 14h18M7 17h1m3 0h1m3 0h1"/>
+        </svg>
+        <span>任务栏跟随壁纸</span>
+        <input type="checkbox" role="switch" id="tint" aria-describedby="tint-hint tint-note" disabled>
+      </label>
+      <p class="hint" id="tint-hint">随昼夜自动换色，退出青禾后恢复。</p>
+      <p class="note" id="tint-note" role="status" hidden></p>
+    </section>
+    <section aria-label="启动选项">
+      <label class="row" for="login">
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M12 2v9M6.6 5.6a8.7 8.7 0 1 0 10.8 0"/>
+        </svg>
+        <span>登录时启动青禾</span>
+        <input type="checkbox" role="switch" id="login" aria-describedby="login-note" disabled>
+      </label>
+      <p class="note" id="login-note" role="status" hidden></p>
+      <label class="row" for="show">
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <rect x="2.5" y="4" width="19" height="16" rx="2.5"/>
+          <path d="M3 9h18M6 6.5h.5m2.5 0h.5M9 13h6m-6 3h4"/>
+        </svg>
+        <span>启动时显示此窗口</span>
+        <input type="checkbox" role="switch" id="show" disabled>
+      </label>
+    </section>
+  </main>
+  <footer>
+    <div class="failure" hidden>
+      <p id="error" role="alert"></p>
+      <button id="retry" type="button">刷新</button>
+    </div>
+    <button id="reset" type="button" title="仅还原桌面图标和任务栏" hidden>恢复桌面原样</button>
+    <button id="done" type="button">完成</button>
+  </footer>
+</body>
+</html>

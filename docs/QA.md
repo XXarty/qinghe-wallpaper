@@ -1,4 +1,12 @@
-# 青禾 0.5 验证记录
+# 青禾验证记录
+
+## 0.6.0 · 斜窗远桥与桌面偏好
+
+- [白天静置](images/idle.webp)、[操作界面](images/study.webp)、[夜间](images/night.webp)为 1440 × 810 的实际构建页面截图，测试用本机时间模拟。核对近岸、邻居晾衣石阶、鸭子和右远处的桥。1200 × 675 下点 (511, 298) 触发逗鸭反馈。
+- Node.js 24 本地 85 项测试通过。包括模拟 Explorer 身份变化、外观冲突、恢复记录损坏、注册登录项被系统拒绝、高对比度、桌面与窗口切换和存档升级。测试不触碰用户真实图标、任务栏或登录项。
+- Chromium 验证了桌面入口、切景配色消息、侧边任务栏和底边预留区域、计时与种植回归。独立[设置窗口示例](images/options.webp)使用模拟系统状态。验证滑块快速调节合并写入、失败提示、Mac 隐藏专属项以及关闭时等待最后一次保存。
+- Windows 构建任务在隔离窗口中以 Electron 打开打包后的设置页面，用内存状态验证读取、推送、调节和关闭。[构建记录](https://github.com/XXarty/qinghe-wallpaper/actions/workflows/desktop.yml)可查看每次运行结果。
+- 仍需在带真实 Explorer 的 Windows 10、11 和 macOS 实机检查登录启动、卸载、图标点击、透明任务栏、正常退出及强制结束后重开。新版 Windows 11 的任务栏可能只透出壁纸底色。另需按下文流程测量各平台功耗。
 
 ## 0.5.1 · 屏幕边缘
 
@@ -54,6 +62,7 @@ npm install --no-save --package-lock=false --ignore-scripts playwright@1.62.1
 npx playwright install chromium
 node tests/embedded.cjs
 node tests/watercolour.cjs
+node tests/options.cjs
 ```
 
 如已有 Chromium，可将环境变量 `CHROMIUM_PATH` 指向程序文件。受管理浏览器禁止打开本地文件时，设置 `TEST_LOCAL_HTTP=1` 可通过临时本地服务器验证同一套资源。本地云端采用该方式，GitHub Actions 另行验证了直接打开本地文件。

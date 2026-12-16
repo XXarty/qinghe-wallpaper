@@ -1,6 +1,7 @@
 export type DesktopPointer={kind:'move'|'click'|'leave',x:number,y:number}
 export type NativeStatus={
   mode:'wallpaper'|'window', supported:boolean, direct:boolean, platform:string,error?:string,
+  color?:number[]|null
   insets?:{top:number,bottom:number,left:number,right:number}
 }
 
@@ -10,6 +11,9 @@ declare global {
       status:()=> Promise<NativeStatus>
       setMode:(mode:NativeStatus['mode'])=>Promise<NativeStatus>
       onStatus:(fn:(s:NativeStatus)=>void)=>()=>void
+      openOptions?:()=>void
+      palette?:(field:boolean,level:number)=>void
+      onColor?:(fn:(tone:number[]|null)=>void)=>()=>void
       onPointer:(fn:(s:DesktopPointer)=>void)=>()=>void
       onResume:(fn:()=>void)=>()=>void
       notify:(title:string,body:string)=>void

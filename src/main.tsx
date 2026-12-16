@@ -30,6 +30,7 @@ function App(){
   const [timer,setTimer]=useState(()=>restoreTimer(stored.timer,now))
   const [sound,setSound]=useState<AudioSettings>(defaultAudioSettings)
   const [native,setNative]=useState<NativeStatus>()
+  const [tone,setTone]=useState<number[]|null>(null)
   const [market,setMarket]=useState(false)
   const [field,setField]=useState(stored.field===true)
   const [eco,setEco]=useState(stored.eco===true || (stored.eco==null && matchMedia('(prefers-reduced-motion: reduce)').matches))
@@ -65,6 +66,8 @@ function App(){
     '--safe-left':(inset?.left??0)+'px','--safe-right':(inset?.right??0)+'px'
   } as React.CSSProperties:undefined
   const date=new Date(now)
+  const light=Math.round(daylight(date)*10)
+  useEffect(()=>{window.qinghe?.palette?.(field,light)},[field,light])
   const config={field,eco,lamp,now,farm,wallpaper,paused}
   const close=()=>setPanel(null)
   const open=(item:Overlay)=>setPanel(panel===item?null:item)
@@ -73,17 +76,19 @@ function App(){
     const full=()=>setFull(!!document.fullscreenElement)
     const onStatus=(s:NativeStatus)=>{
       setNative(s)
+      setTone(s.color??null)
       if(s.error)notify(s.error,5200)
       setQuiet(false);close();setHover({id:'',x:0,y:0})
       if(s.mode==='wallpaper')wake()
     }
     window.qinghe?.status().then(onStatus)
     const off=window.qinghe?.onStatus(onStatus)
+    const offColor=window.qinghe?.onColor?.(setTone)
     if(engine)window.wallpaperPropertyListener={setPaused:value=>{setPaused(value);update()}}
     document.addEventListener('visibilitychange',update)
     document.addEventListener('fullscreenchange',full)
     return ()=>{
-      off?.();clearTimeout(idle.current)
+      offColor?.();off?.();clearTimeout(idle.current)
       document.removeEventListener('visibilitychange',update)
       document.removeEventListener('fullscreenchange',full)
       if(engine)delete window.wallpaperPropertyListener
@@ -284,6 +289,9 @@ function App(){
         {!field&&<Setting text="窗边灯笼" value={lamp} icon={<Lamp/>} onChange={()=>setLamp(!lamp)}/>}
         <button className="line setting" onClick={()=>{close();setQuiet(true);notify('轻点画面或按 H 恢复界面')}}><span><EyeOff/>隐藏界面</span><small>H</small></button>
         {native?.supported&&<>
+          {window.qinghe?.openOptions&&<button className="line setting" onClick={()=>{close();window.qinghe?.openOptions?.()}}>
+            <span><Settings2/>桌面与启动</span><ArrowRight/>
+          </button>}
           <button className="wide-btn" onClick={()=>{close();void window.qinghe?.setMode(wallpaper?'window':'wallpaper')}}>
             <Wallpaper/>{wallpaper?'返回普通窗口':'设为桌面壁纸'}
           </button>
@@ -293,6 +301,7 @@ function App(){
       </Panel>}
     </>}
     {wallpaper&&hidden&&!quiet&&timer.until&&<button className="running" onClick={()=>open('timer')}>{phaseName[timer.phase]}　{format(timer,now)}</button>}
+    {native?.mode==='wallpaper'&&inset&&tone&&<div aria-hidden="true" className="system-shade" style={{borderColor:'rgb('+tone.join(',')+')'}}/>}
     {message&&<div role="status" className="notice">{message}</div>}
   </main>
 }

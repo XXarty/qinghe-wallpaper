@@ -1,7 +1,7 @@
 {
   "name": "qinghe-wallpaper",
   "productName": "青禾",
-  "version": "0.5.1",
+  "version": "0.6.0",
   "private": true,
   "description": "江南水彩交互壁纸 · 番茄钟、种植与 Lo-fi",
   "author": "Qinghe",
@@ -23,6 +23,9 @@
     "files": [
       "dist/**",
       "desktop/**/*.cjs",
+      "desktop/options.html",
+      "desktop/options.css",
+      "desktop/options.js",
       "!desktop/*.test.cjs"
     ],
     "asarUnpack": [

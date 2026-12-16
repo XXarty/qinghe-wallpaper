@@ -2,7 +2,7 @@
 
 const {
   app, BaseWindow, WebContentsView, Tray, Menu, nativeImage, globalShortcut,
-  ipcMain, Notification, screen, powerMonitor, dialog, shell,
+  ipcMain, Notification, screen, powerMonitor, dialog, shell, nativeTheme,
 } = require('electron')
 const fs = require('node:fs')
 const path = require('node:path')
@@ -10,6 +10,9 @@ const { pathToFileURL } = require('node:url')
 const { mount } = require('./native.cjs')
 const { wallpaperOptions, sceneBounds } = require('./layout.cjs')
 const { desktopInput, insets } = require('./pointer.cjs')
+const { createAppearance, storage } = require('./appearance.cjs')
+const { createLogin } = require('./login.cjs')
+const { createOptionsWindow } = require('./options-window.cjs')
 
 const mac = process.platform === 'darwin'
 const supported = mac || process.platform === 'win32'
@@ -20,7 +23,7 @@ const backgroundColor = '#182821'
 const modes = ['window', 'wallpaper']
 
 let controller, scene, viewParent, tray, wallpaper, savedMode
-let error, healthCheck, resizeTimer
+let error, healthCheck, resizeTimer, appearance, optionsWindow
 let shortcutActive = false
 let quitting = false
 const powerPauses = new Set()
@@ -30,6 +33,7 @@ function status() {
     platform: process.platform, supported, error,
     mode: wallpaper ? 'wallpaper' : 'window',
     direct: Boolean(wallpaper?.input?.ready),
+    color: appearance?.color() ?? null,
     insets: wallpaper ? insets(wallpaper.display) : undefined,
   }
 }
@@ -42,9 +46,16 @@ function remember(mode) {
   }
 }
 
+function sendColor() {
+  if (!quitting && scene && !scene.webContents.isDestroyed()) {
+    scene.webContents.send('qinghe:color', appearance?.color() ?? null)
+  }
+}
+
 function notifyStatus() {
   if (!quitting && scene && !scene.webContents.isDestroyed()) {
     scene.webContents.send('qinghe:changed',status())
+    optionsWindow?.publish()
     updateTray()
   }
 }
@@ -61,6 +72,7 @@ function updateTray() {
     options.push({ label: direct ? '已启用桌面空白处点击检测' :
       (mac ? '桌面点击需辅助功能权限，可改用窗口' : '桌面点击不可用，请改用窗口'), enabled: false })
   }
+  if (optionsWindow) options.push({ label:'桌面与启动…', click: () => optionsWindow.open() })
   if (app.isPackaged) {
     options.push({ type:'separator' })
     options.push({ label: mac ? '在访达中显示青禾' : '打开系统卸载页面…', click: () => {
@@ -113,6 +125,7 @@ function powerChanged(cause, paused) {
 }
 
 function releaseWallpaper() {
+  appearance?.mode(false)
   clearInterval(healthCheck)
   clearTimeout(resizeTimer)
   wallpaper?.input?.stop()
@@ -189,11 +202,13 @@ function changeMode(mode, reason) {
     error = /[\u4e00-\u9fff]/.test(err.message) ? err.message : '桌面组件无法加载，已返回交互窗口'
     showController()
   }
+  if (wallpaper) appearance?.mode(true)
   syncPower()
   const current = status()
   remember(wallpaper ? 'wallpaper' : 'window')
   updateTray()
   scene.webContents.send('qinghe:changed', current)
+  optionsWindow?.publish()
   return current
 }
 
@@ -268,6 +283,15 @@ function setupRenderer(contents) {
     if (!trusted(event) || !modes.includes(mode)) throw new Error('无效的桌面操作')
     return changeMode(mode)
   })
+  ipcMain.on('qinghe:options', event => {
+    if (trusted(event)) optionsWindow?.open()
+  })
+  ipcMain.on('qinghe:palette', (event, field, level) => {
+    if (trusted(event) && appearance?.scene(field,level)) {
+      sendColor()
+      optionsWindow?.publish()
+    }
+  })
   let lastNotification = 0
   ipcMain.on('qinghe:notify', (event, title, body) => {
     if (!trusted(event) || typeof title !== 'string' || typeof body !== 'string') return
@@ -284,6 +308,19 @@ async function start() {
   savedMode = path.join(app.getPath('userData'), 'desktop-mode')
   let initial = supported ? 'wallpaper' : 'window'
   if (supported) {
+    appearance = createAppearance({
+      store: storage(app.getPath('userData')), login: createLogin(app), windows: !mac,
+      makeIcons: persist => require('./icon-opacity.cjs').createIconOpacity(require('koffi'),persist),
+      makeTint: require('./taskbar-color.cjs').createTaskbarColor,
+      theme: () => ({ dark: nativeTheme.shouldUseDarkColors, contrast: nativeTheme.shouldUseHighContrastColors }),
+    })
+    optionsWindow = createOptionsWindow(appearance, sendColor)
+    if (!mac) nativeTheme.on('updated', () => {
+      if (!wallpaper || quitting) return
+      appearance.retint()
+      sendColor()
+      optionsWindow.publish()
+    })
     try {
       if (fs.readFileSync(savedMode, 'utf8') === 'window') initial = 'window'
     } catch { /* New profile or unavailable preferences. */ }
@@ -312,10 +349,13 @@ async function start() {
   controller.on('minimize', syncPower)
   controller.on('restore', syncPower)
   controller.on('closed', () => { if (!quitting) app.quit() })
+  controller.on('session-end', () => appearance?.mode(false))
+  scene.webContents.on('render-process-gone', () => { if (!quitting) app.quit() })
   setupRenderer(scene.webContents)
   await scene.webContents.loadFile(index)
   setupTray()
   changeMode(initial)
+  if (app.isPackaged && appearance?.shouldOpen()) optionsWindow.open()
   app.on('second-instance', () => changeMode('window'))
   app.on('activate', () => { if (wallpaper) changeMode('window') })
   screen.on('display-added', refreshDesktop)

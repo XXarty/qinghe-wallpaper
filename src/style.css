@@ -20,6 +20,7 @@ button:active:not(:disabled){transform:translateY(1px)}
 button:disabled{opacity:.55;cursor:default}
 :focus-visible{outline:2px solid #efb952;outline-offset:4px}
 .shade{position:absolute;inset:0;pointer-events:none;background:linear-gradient(180deg,#1b1b1bb0 0%,#131e2114 15%,transparent 23%,transparent 81%,#291e0b59 99%)}
+.system-shade{position:absolute;inset:0;pointer-events:none;border-style:solid;border-width:var(--safe-top) var(--safe-right) var(--safe-bottom) var(--safe-left);opacity:.88;transition:border-color 2s}
 .outside .shade{background:linear-gradient(#162924cc,transparent 20%,transparent 78%,#111f18a6)}
 header,footer{position:absolute;display:flex;justify-content:space-between;align-items:center;left:var(--edge);right:var(--edge);pointer-events:none;filter:drop-shadow(0 1px 4px #171c1acf) drop-shadow(0 1px 1px #191d1b70)}
 header{top:calc(var(--safe-top,0px) + clamp(16px,3.6vh,45px));z-index:1}

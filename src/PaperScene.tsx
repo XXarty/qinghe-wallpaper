@@ -8,7 +8,7 @@ type SceneState={field:boolean,eco:boolean,farm:Farm,lamp:boolean,now:number,wal
 type SceneActions={action:(key:string)=>void,hover:(key:string,x:number,y:number)=>void}
 
 const roomSpots:[string,number,number,number,number][]=[
-  ['duck',43,45,7.4,7],
+  ['duck',39.6,41.45,6.7,6.2],
   ['flowers',11,39,13,38],['tea',23,61,14,17],
   ['cat',37,60,10,11],['book',47,59,9,10],['lantern',68,16,8,23],
   ['chair',78,53,17,27],['shelf',56,29,9,36],['scroll',80,18,7,27],
@@ -52,7 +52,7 @@ function Street({field}:{field:boolean}){
 function Glints({field,market}:{field:boolean,market:boolean}){
   return <div className="glints" aria-hidden="true">
     {Array.from({length:10},(_,i)=><i key={i} style={{
-      left:(market?53+i*7.64%28:field?80+i*3.353%12:46+i*7.64%42)+'%',top:(market?64+i*5.79%21:field?47+i*5.79%15:78+i*4.79%17)+'%',
+      left:(market?53+i*7.64%28:field?80+i*3.353%12:28+i*17.37%60)+'%',top:(market?64+i*5.79%21:field?47+i*5.79%15:65+i*4.79%10)+'%',
       width:(.26+i%4*.19)+'%',animationDelay:-i*.62+'s'
     }}/>)}
   </div>
@@ -78,7 +78,7 @@ export function PaperScene({config,action,hover,tips,market}:SceneActions&{confi
   useEffect(()=>{
     if(muted||!area.current)return
     const animations=area.current.getAnimations({subtree:true}).filter(a=>
-      a instanceof CSSAnimation&&['stroll','to-market','gait','curl','gleam'].includes(a.animationName))
+      a instanceof CSSAnimation&&['stroll','to-market','gait','curl','gleam','current'].includes(a.animationName))
     if(!animations.length)return
     const start=performance.now()-progress.current
     const draw=()=>{
@@ -100,7 +100,6 @@ export function PaperScene({config,action,hover,tips,market}:SceneActions&{confi
         {field&&!market&&<PaperGarden farm={farm} now={now} action={action} hover={hover}/>}
         <div className="moonlight"/>
         {!field&&<>
-          <i className="bank-edge"/>
           <i className="window-light"/>
           {touch.key==='duck'&&<i className="rings" key={touch.n}/>}
         </>}

@@ -35,6 +35,9 @@ jobs:
       - run: npm run pack
         env:
           CSC_IDENTITY_AUTO_DISCOVERY: 'false'
+      - name: Verify packaged desktop options in an isolated window
+        if: runner.os == 'Windows'
+        run: node node_modules/electron/cli.js tests/options-window.cjs release/win-unpacked/resources/app.asar
       - uses: actions/upload-artifact@v6
         with:
           name: Qinghe-${{ matrix.os }}
@@ -61,6 +64,7 @@ jobs:
           export NODE_PATH="$RUNNER_TEMP/qinghe-browser/node_modules"
           node tests/embedded.cjs
           node tests/watercolour.cjs
+          node tests/options.cjs
       - uses: actions/upload-artifact@v6
         with:
           name: Qinghe-Wallpaper-Engine

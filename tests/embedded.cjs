@@ -67,9 +67,14 @@ async function native(browser) {
   const page=await setup(browser,'America/New_York')
   await set(page,'2027-01-01T10:20:00+08:00')
   await page.addInitScript(()=>{
+    window.colors=[]
     window.qinghe={
       status:async()=>({mode:'wallpaper',direct:true,supported:true,platform:'win32',
+        color:[52,80,73],
         insets:{top:0,bottom:44,left:0,right:0}}),
+      palette:(field,light)=>window.colors.push([field,light]),
+      onColor:fn=>{window.changeColor=fn;return ()=>{}},
+      openOptions:()=>{window.optionsOpened=true},
       onStatus:fn=>{window.changeDisplay=fn;return ()=>{}},
       onResume:fn=>{window.resume=fn;return ()=>{}},
       onPointer:fn=>{window.point=fn;return ()=>{}},
@@ -87,6 +92,14 @@ async function native(browser) {
     await click(box.x+box.width/2, box.y+box.height/2)
   }
   const save = fn=>page.waitForFunction(fn)
+  assert.deepEqual(await page.evaluate(()=>window.colors),[[false,0]])
+  const tint=page.locator('.system-shade')
+  assert.equal(await tint.evaluate(el=>getComputedStyle(el).borderWidth),'0px 0px 44px')
+  await press('设置')
+  await press('桌面与启动')
+  await save(()=>window.optionsOpened)
+  await page.evaluate(()=>window.changeColor(null))
+  await tint.waitFor({state:'detached'})
   await click(1030,397)
   await page.getByRole('dialog',{name:'番茄钟'}).waitFor()
   await press('延长一分钟')
@@ -96,6 +109,7 @@ async function native(browser) {
   await press('关闭')
   await press('去田园')
   await page.locator('.pg-bed').first().waitFor()
+  await save(()=>window.colors.at(-1)[0])
   await click(440,290)
   await save(()=>JSON.parse(localStorage.getItem('qinghe.v1')).farm.seeds.ruby===1)
   await click(440,290)
@@ -115,6 +129,7 @@ async function native(browser) {
     await page.evaluate(async side=>window.changeDisplay({...await window.qinghe.status(),
       insets:{left:0,top:44,right:0,bottom:0,[side]:72}}),side)
     await page.waitForFunction(side=>document.querySelector('main').style.getPropertyValue('--safe-'+side)==='72px',side)
+    assert.equal(await tint.evaluate((el,side)=>getComputedStyle(el).getPropertyValue('border-'+side+'-width'),side),'72px')
     await press(menu)
     const box=await page.getByRole('dialog').boundingBox()
     assert(box.y>=44 && (side==='right' ? box.x+box.width<=1093-72 : box.x>=72))
