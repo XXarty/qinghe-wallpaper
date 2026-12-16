@@ -59,7 +59,7 @@ async function exercise(page, origin) {
   await point(1030, 397)
   await dialog('番茄钟')
   await close()
-  await point(511, 298)
+  await click('逗逗小鸭')
   await page.getByRole('status').filter({ hasText: '小鸭' }).waitFor()
   await click('设置')
   assert.equal(await page.getByText(/后窗|远眺|换一扇窗|前窗河街/).count(), 0)

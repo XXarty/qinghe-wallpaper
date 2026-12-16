@@ -4,7 +4,9 @@
 
 ![在书房里斜望窗外，近处是自家的石岸，左边是邻居家的石阶和晾衣，右边水面上有两只鸭，远处一座小拱桥。](docs/images/idle.webp)
 
-**0.7.0** 点桌上的书读一首完整的诗词。点右上角时钟，选好所在地，看书房、河街与院子的光线跟随当地晨昏。傍晚天色先变，屋檐留着余晖，水里映出灯影。
+**0.7.1** 从书房望出去，白鸭领着小黄鸭沿岸游。到了菜圃也能看见它们。轻点水上的鸭子，白鸭会低头，小鸭会划快些跟上。桌上的三花猫睡着时偶尔动一动耳朵，尾尖轻轻一卷。摸摸它，它会抬头眨眼，再趴回去。
+
+点桌上的书读一首完整的诗词。点右上角时钟，选好所在地，看书房、河街与院子的光线跟随当地晨昏。傍晚天色先变，屋檐留着余晖，水里映出灯影。
 
 [读诗](docs/images/poem2.webp) · [日照设置](docs/images/sun.webp) · [河街傍晚](docs/images/dusk-lane.webp) · [夜里的菜圃](docs/images/night-garden.webp) · [河街夜色](docs/images/night-lane.webp)
 
@@ -12,14 +14,14 @@
 
 在 [GitHub Releases](https://github.com/XXarty/qinghe-wallpaper/releases/latest) 的 Assets 里按设备选择一个文件。**0.6 及更早的版本请先手动安装一次。** 升级时沿用原目录，保留本机存档。
 
-| 用法 | 0.7.0 直接下载 | 安装或导入 |
+| 用法 | 0.7.1 直接下载 | 安装或导入 |
 | --- | --- | --- |
-| Windows，已有 Wallpaper Engine | [`wallpaper-engine.zip`](https://github.com/XXarty/qinghe-wallpaper/releases/download/v0.7.0/Qinghe-0.7.0-wallpaper-engine.zip) | 整包解压到独立目录，在 Wallpaper Engine 中打开本地文件 `index.html` |
-| Windows 64 位，独立使用 | [`win-x64.exe`](https://github.com/XXarty/qinghe-wallpaper/releases/download/v0.7.0/Qinghe-0.7.0-win-x64.exe) | 运行安装程序，选择当前账户可写的专用安装目录 |
-| Mac，Apple 芯片 | [`mac-arm64.zip`](https://github.com/XXarty/qinghe-wallpaper/releases/download/v0.7.0/Qinghe-0.7.0-mac-arm64.zip) | 解压后把「青禾.app」拖到「应用程序」或自选文件夹 |
-| Mac，Intel | [`mac-x64.zip`](https://github.com/XXarty/qinghe-wallpaper/releases/download/v0.7.0/Qinghe-0.7.0-mac-x64.zip) | 同上 |
+| Windows，已有 Wallpaper Engine | [`wallpaper-engine.zip`](https://github.com/XXarty/qinghe-wallpaper/releases/download/v0.7.1/Qinghe-0.7.1-wallpaper-engine.zip) | 整包解压到独立目录，在 Wallpaper Engine 中打开本地文件 `index.html` |
+| Windows 64 位，独立使用 | [`win-x64.exe`](https://github.com/XXarty/qinghe-wallpaper/releases/download/v0.7.1/Qinghe-0.7.1-win-x64.exe) | 运行安装程序，选择当前账户可写的专用安装目录 |
+| Mac，Apple 芯片 | [`mac-arm64.zip`](https://github.com/XXarty/qinghe-wallpaper/releases/download/v0.7.1/Qinghe-0.7.1-mac-arm64.zip) | 解压后把「青禾.app」拖到「应用程序」或自选文件夹 |
+| Mac，Intel | [`mac-x64.zip`](https://github.com/XXarty/qinghe-wallpaper/releases/download/v0.7.1/Qinghe-0.7.1-mac-x64.zip) | 同上 |
 
-0.7.0 的 Windows 安装包未签名，两个 Mac 包使用免费本地临时签名，未经 Developer ID 签名与 Apple 公证，系统可能阻止打开。后续版本的签名状态见发布页。首次打开会尝试将壁纸放在主屏幕桌面图标下方。旧用户沿用上次的模式。若显示普通窗口，可在右下角设置里选「设为桌面壁纸」。
+0.7.1 的 Windows 安装包未签名，两个 Mac 包使用免费本地临时签名，未经 Developer ID 签名与 Apple 公证，系统可能阻止打开。后续版本的签名状态见发布页。首次打开会尝试将壁纸放在主屏幕桌面图标下方。旧用户沿用上次的模式。若显示普通窗口，可在右下角设置里选「设为桌面壁纸」。
 
 **只想恢复原壁纸**，在系统托盘或 Mac 菜单栏选择「退出青禾」。**卸载独立版**，先退出，Windows 在开始菜单选「青禾 → 卸载青禾」，也可以在「设置 → 应用 → 已安装的应用」卸载。Mac 将应用移到废纸篓。独立版默认保留本机存档。使用 Wallpaper Engine 的用户先切换到其他壁纸，再移除导入的本地项目及其专用文件夹。
 

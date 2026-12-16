@@ -2,13 +2,14 @@ import { useEffect, useRef, useState, type CSSProperties } from 'react'
 import { PaperGarden } from './PaperGarden'
 import type { Farm } from './farm/model'
 import { SceneLight } from './SceneLight'
+import { Swimmers } from './Swimmers'
+import { NappingCat } from './NappingCat'
 import './paper.css'
 
 type SceneState={field:boolean,eco:boolean,farm:Farm,lamp:boolean,now:number,wallpaper:boolean,paused:boolean,sunlight:number}
 type SceneActions={action:(key:string)=>void,hover:(key:string,x:number,y:number)=>void}
 
 const roomSpots:[string,number,number,number,number][]=[
-  ['duck',39.6,41.45,6.7,6.2],
   ['flowers',11,39,13,38],['tea',23,61,14,17],
   ['cat',37,60,10,11],['book',47,59,9,10],['lantern',68,16,8,23],
   ['chair',78,53,17,27],['shelf',56,29,9,36],['scroll',80,18,7,27],
@@ -63,27 +64,38 @@ export function PaperScene({config,action,hover,tips,market}:SceneActions&{confi
   const light=config.sunlight
   const awake=light>.3
   const [touch,setTouch]=useState({key:'',n:0})
+  const [pets,setPets]=useState(0)
+  useEffect(()=>setTouch(current=>current.key?{key:'',n:current.n}:current),[field,market])
+  const swim=useRef<((time:number)=>void)|null>(null)
   const [hidden,setHidden]=useState(document.hidden)
+  const [reduce,setReduce]=useState(()=>matchMedia('(prefers-reduced-motion: reduce)').matches)
   const area=useRef<HTMLDivElement>(null)
   useEffect(()=>{
+    const media=matchMedia('(prefers-reduced-motion: reduce)')
+    const preference=()=>setReduce(media.matches)
     const change=()=>setHidden(document.hidden)
+    media.addEventListener('change',preference)
     document.addEventListener('visibilitychange',change)
-    return ()=>document.removeEventListener('visibilitychange',change)
+    return ()=>{
+      media.removeEventListener('change',preference)
+      document.removeEventListener('visibilitychange',change)
+    }
   },[])
-  const muted=eco||hidden||config.paused
-  // Keep the street, tea steam and reflections on one slow clock. CSS
+  const muted=eco||hidden||config.paused||reduce
+  // The animals, pedestrians, steam and reflections use one clock. CSS
   // animation timelines stay paused between samples, including in wallpaper
   // mode where compositor-only animations otherwise run at display refresh.
   const progress=useRef(0)
   useEffect(()=>{
     if(muted||!area.current)return
     const animations=area.current.getAnimations({subtree:true}).filter(a=>
-      a instanceof CSSAnimation&&['stroll','to-market','gait','curl','gleam','current'].includes(a.animationName))
-    if(!animations.length)return
+      a instanceof CSSAnimation&&a.effect?.getTiming().iterations===Infinity&&a.playState==='paused')
+    if(!animations.length&&!swim.current)return
     const start=performance.now()-progress.current
     const draw=()=>{
       progress.current=performance.now()-start
       for(const a of animations)a.currentTime=progress.current
+      swim.current?.(progress.current)
     }
     draw()
     const id=setInterval(draw,config.wallpaper?200:125)
@@ -96,16 +108,16 @@ export function PaperScene({config,action,hover,tips,market}:SceneActions&{confi
     onClick={()=>action('')} onPointerLeave={()=>hover('',0,0)}>
     <div className="paper-world">
       <div className={'wash '+(market?'lane':field?'garden':'panorama')} style={sky}>
+        {!market&&<div className="river-wash" aria-hidden="true"><i/></div>}
         {field&&awake&&<Street field={!market}/>}
         {!muted&&<Glints field={field} market={market}/>}
         {field&&!market&&<PaperGarden farm={farm} now={now} action={action} hover={hover}/>}
+        {!market&&<Swimmers key={plate} ref={swim} garden={field} label={tips.duck} muted={muted}
+          action={action} hover={hover}/>}
         <SceneLight scene={plate} light={light}/>
-        {!field&&<>
-          {touch.key==='duck'&&<i className="rings" key={touch.n}/>}
-        </>}
       </div>
       {!field&&<>
-        <div className="desk-art"><RoomFrame/></div>
+        <div className="desk-art"><RoomFrame/><NappingCat pet={pets}/></div>
         <div className="warmth"/>
         <i className="mist cuppa"/>
       </>}
@@ -113,7 +125,12 @@ export function PaperScene({config,action,hover,tips,market}:SceneActions&{confi
           <button key={key} className={'spot spot-'+key} style={{left:x+'%',top:y+'%',width:w+'%',height:h+'%'}}
             aria-label={tips[key]} onPointerEnter={e=>{if(e.pointerType!=='touch')hover(key,e.clientX,e.clientY)}}
             onPointerLeave={()=>hover('',0,0)}
-            onClick={e=>{e.stopPropagation();setTouch({key,n:touch.n+1});action(key)}}>
+            onClick={e=>{
+              e.stopPropagation()
+              if(key==='cat')setPets(n=>n+1)
+              setTouch({key,n:touch.n+1})
+              action(key)
+            }}>
             {touch.key===key&&<span key={touch.n} aria-hidden="true" className="response">
               {key==='cat'?'♡':key==='flowers'?'❀':key==='tea'?'♨':''}
             </span>}

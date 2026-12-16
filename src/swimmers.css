@@ -1,0 +1,18 @@
+/* Only this little patch of river is repainted. The picture, light masks
+   and window frame all remain at their own resolutions. */
+.river-wash,.duck-water{position:absolute;inset:0;pointer-events:none}
+.river-wash{background-image:inherit;background-size:100% 100%;overflow:hidden}
+.river-wash i{position:absolute;inset:0;background-image:inherit;background-size:100% 100%}
+.panorama .river-wash{
+  mask-image:radial-gradient(ellipse 10% 9% at 72% 64%,#000 73%,transparent),
+    radial-gradient(ellipse 13% 3.8% at 60% 65.2%,#000 53%,transparent)}
+.panorama .river-wash i{transform-origin:0 0;transform:translate(8%,-39.65%) scaleY(1.42)}
+.garden .river-wash{mask-image:radial-gradient(ellipse 6.9% 6.7% at 93.15% 50.6%,#000 74%,transparent)}
+.garden .river-wash i{transform-origin:100% 0%;transform:translateY(-9.4%) scaleX(1.48)}
+.garden .duck-water{clip-path:polygon(72% 26%,76% 26%,80% 30%,87% 35%,91% 36%,92% 38%,100% 42%,100% 70%,90% 68%,85% 56%,78% 44%)}
+.duck-water .spot-duck{pointer-events:auto;cursor:pointer;position:absolute;display:block;overflow:visible;transition:none;border-radius:12%}
+.duck-water .spot-duck:active{transform:none}
+.spot-duck svg{display:block;width:100%;height:100%;overflow:visible;pointer-events:none;stroke:none}
+.duck-water .rings{position:absolute;width:8%;height:1.84%;border:1.5px solid #fffde4;border-radius:50%;opacity:0;animation:swim 1.95s ease-out}
+.garden .duck-water .rings{width:5%;height:1.4%}
+@keyframes swim{0%{transform:translate(-50%,-50%) scale(.34);opacity:.98}100%{transform:translate(-50%,-50%) scale(2.5);opacity:0}}

@@ -95,6 +95,7 @@ jobs:
           export NODE_PATH="$RUNNER_TEMP/qinghe-browser/node_modules"
           node tests/embedded.cjs
           node tests/watercolour.cjs
+          node tests/animals.cjs
           node tests/options.cjs
           node tests/update-panel.cjs
       - uses: actions/upload-artifact@v6
