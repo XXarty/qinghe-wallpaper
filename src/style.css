@@ -21,7 +21,7 @@ button:disabled{opacity:.55;cursor:default}
 :focus-visible{outline:2px solid #efb952;outline-offset:4px}
 .shade{position:absolute;inset:0;pointer-events:none;background:linear-gradient(180deg,#1b1b1bb0 0%,#131e2114 15%,transparent 23%,transparent 81%,#291e0b59 99%)}
 .system-shade{position:absolute;inset:0;pointer-events:none;border-style:solid;border-width:var(--safe-top) var(--safe-right) var(--safe-bottom) var(--safe-left);opacity:.88;transition:border-color 2s}
-.outside .shade{background:linear-gradient(#162924cc,transparent 20%,transparent 78%,#111f18a6)}
+.outside .shade{background:linear-gradient(#16292480,transparent 15%,transparent 79%,#111f187a)}
 header,footer{position:absolute;display:flex;justify-content:space-between;align-items:center;left:var(--edge);right:var(--edge);pointer-events:none;filter:drop-shadow(0 1px 4px #171c1acf) drop-shadow(0 1px 1px #191d1b70)}
 header{top:calc(var(--safe-top,0px) + clamp(16px,3.6vh,45px));z-index:1}
 .wordmark,.date,.travel,nav,.dock{display:flex;align-items:center}
@@ -38,6 +38,7 @@ header{top:calc(var(--safe-top,0px) + clamp(16px,3.6vh,45px));z-index:1}
 .nudge{display:flex;gap:.6em;align-items:center}
 .nudge button{width:34px;height:34px;border-radius:50%;background:#e1e7d9;font-size:18px}
 .nudge button:hover:not(:disabled){background:var(--jade);color:white}
+.date{pointer-events:auto}
 .date span{padding-left:.88em;margin-left:.22em;border-left:1px solid #ffffffc9;letter-spacing:.08em}
 footer{bottom:var(--foot);min-height:46px;z-index:3;font-size:clamp(17px,1.58vw,31px)}
 footer button,.dock{pointer-events:auto}
@@ -100,6 +101,13 @@ h2{font:28px/1.25 Brush,'Songti SC',serif;letter-spacing:.08em;margin:0}
 .duration input{background:#fffdf5;border:1px solid #23433945;border-radius:7px;padding:6px;width:65px;text-align:center}
 .setting{width:100%;padding:12px 0;border-bottom:1px solid #2b493714}
 .setting span{display:flex;align-items:center;gap:10px}
+.desk-links{display:flex;gap:8px;margin-top:12px}
+.desk-links button{flex:1;min-height:37px;border-radius:10px;background:#e7eadf;white-space:nowrap}
+.desk-links button:hover:not(:disabled){color:var(--jade);background:#dce5d8}
+@media(max-height:660px){
+  .embedded .panel[aria-label="设置"] .setting{padding:5px 0}
+  .embedded .panel[aria-label="设置"] p:last-child{display:none}
+}
 .setting i{width:32px;height:18px;display:grid;place-items:center;background:#c8cdc4;color:white;border-radius:25px}
 .setting[aria-checked=true] i{background:var(--jade)}
 .setting i svg{width:15px;height:15px}

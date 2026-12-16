@@ -6,10 +6,9 @@
 /* Leave room below the front row for the clock on ultrawide monitors. */
 .outside:not(.stretch) .paper-world:has(.garden){top:clamp(-4.5vh,calc(9vh - 5.0625vw),0px)}
 .stretch .paper-world{width:100%;height:100%}
-.wash,.desk-art,.warmth,.moonlight,.glints,.street{position:absolute;inset:0;background-size:100% 100%;pointer-events:none}
-.moonlight{background:linear-gradient(164deg,#0a1f4aba,#2036629e 63%,#2f3f6aaa);opacity:var(--night)}
-.desk-art{filter:brightness(calc(1 - .48 * var(--night))) saturate(calc(1 - .36 * var(--night)))}
-.window-light{position:absolute;inset:0;background:radial-gradient(ellipse 5% 13% at 28% 40%,#ffc87999,#f5963730 55%,transparent);opacity:var(--night)}
+.wash,.desk-art,.warmth,.scene-light,.glints,.street{position:absolute;inset:0;background-size:100% 100%;pointer-events:none}
+.scene-light{width:100%;height:100%;stroke:none}
+.desk-art{filter:brightness(var(--room-light)) saturate(calc(1 - .2 * var(--night)))}
 .rings{position:absolute;top:63%;left:65%;width:14%;height:3.4%;border:1px solid #fffddd;border-radius:50%;opacity:0;animation:swim 1.9s ease-out}
 @keyframes swim{0%{transform:scale(.33);opacity:.9}100%{transform:scale(2.6);opacity:0}}
 .mist{position:absolute;width:2.1%;height:10%;pointer-events:none;opacity:.65}
@@ -57,8 +56,8 @@
   72%{opacity:.7}
   100%{opacity:0;transform:translateX(540%)}
 }
-.panorama .moonlight{z-index:1}
-.panorama .window-light{z-index:2}
+.nook .warmth:after{content:'';position:absolute;inset:0;opacity:var(--night);background:radial-gradient(ellipse 26% 35% at 76% 39%,#ffab4a40,transparent),radial-gradient(ellipse 32% 24% at 44% 87%,#fcaa5066,transparent)}
+.nook .cuppa{opacity:calc(.65 - .31 * var(--night))}
 .nook .cuppa{left:32%;top:58%}
 .nook .warmth{opacity:var(--glow);transition:opacity .35s ease;background:radial-gradient(ellipse 5% 9% at 72% 24%,#fff4c2ac,#ffc35655 60%,transparent 76%),radial-gradient(ellipse 25% 52% at 72% 24%,#ffb3456f,transparent 80%)}
 .nook .spot-flowers{clip-path:polygon(0 15%,52% 0,100% 20%,100% 100%,0 100%)}

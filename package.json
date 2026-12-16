@@ -1,7 +1,7 @@
 {
   "name": "qinghe-wallpaper",
   "productName": "青禾",
-  "version": "0.6.0",
+  "version": "0.7.0",
   "private": true,
   "description": "江南水彩交互壁纸 · 番茄钟、种植与 Lo-fi",
   "author": "Qinghe",
@@ -12,7 +12,9 @@
     "build": "tsc --noEmit && vite build",
     "test": "node --experimental-strip-types --test tests/*.test.ts desktop/*.test.cjs",
     "start": "npm run build && electron .",
+    "prepack": "node scripts/compile-location.mjs",
     "pack": "npm run build && electron-builder --publish never",
+    "pack:signed": "node scripts/pack-signed.mjs",
     "wallpaper": "npm run build && node scripts/wallpaper.mjs"
   },
   "build": {
@@ -26,6 +28,9 @@
       "desktop/options.html",
       "desktop/options.css",
       "desktop/options.js",
+      "desktop/update.html",
+      "desktop/update.css",
+      "desktop/update.js",
       "!desktop/*.test.cjs"
     ],
     "asarUnpack": [
@@ -46,6 +51,20 @@
       ],
       "icon": "public/art/icon.png",
       "identity": null,
+      "extraResources": [
+        {
+          "from": ".native/QingheLocation.dylib",
+          "to": "QingheLocation.dylib"
+        },
+        {
+          "from": ".native/QingheUpdate",
+          "to": "QingheUpdate"
+        }
+      ],
+      "extendInfo": {
+        "NSLocationUsageDescription": "仅在你点击定位时获取一次大致位置，用于在本机计算日出和日落。",
+        "NSLocationWhenInUseUsageDescription": "仅在你点击定位时获取一次大致位置，用于在本机计算日出和日落。"
+      },
       "category": "public.app-category.productivity"
     },
     "nsis": {
@@ -65,7 +84,8 @@
     "koffi": "^3.5.0",
     "lucide-react": "^1.93.0",
     "react": "^19.3.1",
-    "react-dom": "^19.3.1"
+    "react-dom": "^19.3.1",
+    "yauzl": "3.4.0"
   },
   "devDependencies": {
     "@types/react": "^19.3.4",

@@ -161,7 +161,7 @@ function attachWindows(api, hwnd, { parent, after } = desktopLayer(api)) {
       height: Math.ceil(pixels.height / scaleFactor),
     }
   }
-  return { layout, connected, contentSize }
+  return { layout, connected, contentSize, pixelSize:()=>pixels }
 }
 
 function macAPI(koffi) {

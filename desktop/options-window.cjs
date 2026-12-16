@@ -14,7 +14,7 @@ function createOptionsWindow(appearance,changed) {
   ipcMain.handle('options:set',(e,key,value)=>{
     if(!trusted(e))throw new Error('设置窗口已关闭')
     const result=appearance.set(key,value)
-    changed()
+    if(key==='tint'||key==='reset')changed()
     return result
   })
   ipcMain.on('options:close',e=>{if(trusted(e))win.close()})

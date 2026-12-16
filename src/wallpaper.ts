@@ -12,6 +12,9 @@ declare global {
       setMode:(mode:NativeStatus['mode'])=>Promise<NativeStatus>
       onStatus:(fn:(s:NativeStatus)=>void)=>()=>void
       openOptions?:()=>void
+      openUpdates?:()=>void
+      locate?:()=>Promise<{lat:number,lon:number}|{error:string}>
+      refreshIcons?:()=>void
       palette?:(field:boolean,level:number)=>void
       onColor?:(fn:(tone:number[]|null)=>void)=>()=>void
       onPointer:(fn:(s:DesktopPointer)=>void)=>()=>void

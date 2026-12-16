@@ -5,6 +5,11 @@ import { audio, defaultAudioSettings, type AudioSettings } from './audio'
 import { harvest, NAMES, plant, plotInfo, restoreFarm, water, type Crop } from './farm/model'
 import { restoreTimer, tick, toggle } from './timer'
 import { LocalTime } from './LocalTime'
+import { Sunrise, Download } from 'lucide-react'
+import { Poetry } from './Poetry'
+import { poems } from './poems'
+import { SunPanel } from './SunPanel'
+import { restorePlace } from './location'
 import { bindDesktopPointer, engine, type NativeStatus } from './wallpaper'
 import { daylight } from './daylight'
 import { PaperScene } from './PaperScene'
@@ -17,7 +22,7 @@ function read(){
   try{return JSON.parse(localStorage.getItem(key)??'{}')??{}}catch{return {}}
 }
 const stored=read()
-type Overlay='sound'|'settings'|'timer'|'barn'|'seed'|'plots'|null
+type Overlay='sound'|'settings'|'timer'|'barn'|'seed'|'plots'|'poem'|'sun'|null
 function Branding(){
   return <div className="wordmark"><svg viewBox="0 0 74 36" aria-hidden="true">
       <circle cx="44" cy="12" r="8.8" fill="#ffe5a0" stroke="none"/>
@@ -44,6 +49,8 @@ function App(){
   const [message,setMessage]=useState('')
   const [stretch,setStretch]=useState(stored.stretch===true)
   const [showClock,setShowClock]=useState(stored.clock!==false)
+  const [place,setPlace]=useState(()=>restorePlace(stored.place))
+  const [poem,setPoem]=useState(()=>Number.isInteger(stored.poem)&&stored.poem>=0&&stored.poem<poems.length?stored.poem:-1)
   const [paused,setPaused]=useState(false)
   const [awake,setAwake]=useState(false)
   const idle=useRef(0)
@@ -65,10 +72,16 @@ function App(){
     '--safe-top':(inset?.top??0)+'px','--safe-bottom':(inset?.bottom??44)+'px',
     '--safe-left':(inset?.left??0)+'px','--safe-right':(inset?.right??0)+'px'
   } as React.CSSProperties:undefined
-  const date=new Date(now)
-  const light=Math.round(daylight(date)*10)
+  const minute=Math.floor(now/60_000)
+  const date=new Date(minute*60_000)
+  const sunlight=daylight(date,place)
+  const light=Math.round(sunlight*10)
   useEffect(()=>{window.qinghe?.palette?.(field,light)},[field,light])
-  const config={field,eco,lamp,now,farm,wallpaper,paused}
+  // Invalidate a small static icon blend on scene changes, never on clock ticks.
+  useEffect(()=>{
+    if(wallpaper)window.qinghe?.refreshIcons?.()
+  },[wallpaper,field,market,sunlight,lamp,stretch,farm,panel,hidden,poem,showClock,quiet,message,!!timer.until])
+  const config={field,eco,lamp,now,farm,wallpaper,paused,sunlight}
   const close=()=>setPanel(null)
   const open=(item:Overlay)=>setPanel(panel===item?null:item)
   useEffect(()=>{
@@ -133,9 +146,9 @@ function App(){
     return ()=>clearTimeout(id)
   },[timer.until,field,timer.until?null:now,farm])
   useEffect(()=>{
-    try{localStorage.setItem(key,JSON.stringify({timer,farm,field,eco,lamp,bell,stretch,clock:showClock}))}
+    try{localStorage.setItem(key,JSON.stringify({timer,farm,field,eco,lamp,bell,stretch,clock:showClock,place,poem}))}
     catch{notify('无法写入本地存档，请检查可用空间。')}
-  },[timer,farm,field,eco,lamp,bell,stretch,showClock,notify])
+  },[timer,farm,field,eco,lamp,bell,stretch,showClock,place,poem,notify])
   useEffect(()=>{
     const next=tick(timer,now)
     if(next===timer)return
@@ -207,7 +220,6 @@ function App(){
       notify('点空地播种，点幼苗浇水，点成熟作物采收。',4200)
     }
   }
-  const last=useRef(0)
   const handle=useRef((id:string)=>{})
   handle.current=id=>{
     if(quiet){setQuiet(false);return}
@@ -216,7 +228,7 @@ function App(){
     if(id==='home')go()
     if(id==='market'&&field){setMessage('');setHover({id:'',x:0,y:0});setMarket(true)}
     if(id==='duck')notify('水面漾开一圈涟漪，小鸭跟上了妈妈。')
-    if(id==='bao')notify(daylight(date)>.12?'包子刚出笼，热气正好。':'包子铺收摊了，明早再来。')
+    if(id==='bao')notify(sunlight>.3?'包子刚出笼，热气正好。':'包子铺收摊了，明早再来。')
     if(id==='teaHouse'){changeAudio({track:'tea',playing:true});notify('茶棚传来一曲《松窗煮茶》')}
     if(id==='lantern')setLamp(!lamp)
     if(id==='chair'){open('timer')}
@@ -226,8 +238,9 @@ function App(){
     if(id==='tea')notify('茶汤正暖，歇一会儿。',1800)
     if(id==='flowers')notify('一枝春色入窗来。',1800)
     if(id==='book'||id==='scroll'){
-      const poems=['山光悦鸟性，潭影空人心。','小舟从此逝，江海寄余生。','采菊东篱下，悠然见南山。','松风吹解带，山月照弹琴。']
-      notify(poems[last.current++%poems.length],3700)
+      setMessage('')
+      setPoem((poem+1)%poems.length)
+      open('poem')
     }
   }
   useEffect(()=>{
@@ -249,7 +262,8 @@ function App(){
   return <main className={(field?'outside':'inside')+(wallpaper?' embedded':'')+(stretch?' stretch':'')} style={layout}>
     <PaperScene config={config} market={market} tips={tips}
       action={id=>handle.current(id)} hover={(id,x,y)=>setHover({id,x,y})}/>
-    <header>{!hidden&&<Branding/>}<LocalTime paused={paused} visible={showClock&&!quiet} onMinute={setNow}/></header>
+    <header>{!hidden&&<Branding/>}<LocalTime paused={paused} visible={showClock&&!quiet} onMinute={setNow}
+      sunny={sunlight>.3} openSun={()=>open('sun')}/></header>
     {!hidden&&<>
       <div className="shade"/>
       {tip&&!panel&&!message&&<span className="tip" style={{left:Math.min(innerWidth-145,Math.max(145,hover.x)),top:Math.max(48,hover.y-42)}}>{tip}</span>}
@@ -274,6 +288,8 @@ function App(){
         </nav>
       </footer>
       {panel&&<div className="dismiss" onClick={close}/>}
+      {panel==='poem'&&<Poetry index={poem} change={setPoem} close={close}/>}
+      {panel==='sun'&&<SunPanel place={place} update={setPlace} now={now} embedded={wallpaper} close={close}/>}
       {panel==='timer'&&<Panel label="番茄钟" position="center" close={close}>
         <TimerPanel key={timer.phase} timer={timer} now={now} set={setTimer} toggle={start} embedded={wallpaper}/>
       </Panel>}
@@ -283,21 +299,28 @@ function App(){
       {panel==='plots'&&<Panel label="逐块照料" position="left" close={close}>{areas}</Panel>}
       {panel==='settings'&&<Panel label="设置" close={close}>
         <Setting text="显示实时时钟" value={showClock} icon={<Clock/>} onChange={()=>setShowClock(!showClock)}/>
+        <button className="line setting" onClick={()=>open('sun')}><span><Sunrise/>所在地与日照</span>
+          <small>{place?.name??'设置地点'}</small><ArrowRight/></button>
         <Setting text="拉伸铺满（不裁边）" value={stretch} icon={<Maximize/>} onChange={()=>setStretch(!stretch)}/>
         <Setting text="节能模式" value={eco} icon={<Leaf/>} onChange={()=>setEco(!eco)}/>
         <Setting text="计时结束提醒" value={bell} icon={<Bell/>} onChange={()=>setBell(!bell)}/>
         {!field&&<Setting text="窗边灯笼" value={lamp} icon={<Lamp/>} onChange={()=>setLamp(!lamp)}/>}
         <button className="line setting" onClick={()=>{close();setQuiet(true);notify('轻点画面或按 H 恢复界面')}}><span><EyeOff/>隐藏界面</span><small>H</small></button>
         {native?.supported&&<>
-          {window.qinghe?.openOptions&&<button className="line setting" onClick={()=>{close();window.qinghe?.openOptions?.()}}>
-            <span><Settings2/>桌面与启动</span><ArrowRight/>
-          </button>}
+          <div className="desk-links">
+            {window.qinghe?.openOptions&&<button onClick={()=>{close();window.qinghe?.openOptions?.()}}>
+              <Settings2/>桌面与启动
+            </button>}
+            {window.qinghe?.openUpdates&&<button onClick={()=>{close();window.qinghe?.openUpdates?.()}}>
+              <Download/>版本更新
+            </button>}
+          </div>
           <button className="wide-btn" onClick={()=>{close();void window.qinghe?.setMode(wallpaper?'window':'wallpaper')}}>
             <Wallpaper/>{wallpaper?'返回普通窗口':'设为桌面壁纸'}
           </button>
           <p>{native.platform==='darwin'?'⌘':'Ctrl'} + Shift + 空格切换壁纸与窗口。{wallpaper&&!native.direct?'桌面点击当前不可用，可从托盘打开窗口。':''}</p>
         </>}
-        <p>日期与昼夜跟随本机时间。{eco?'节能已开启，环境动画暂停。':''}数据保存在本机。</p>
+        <p>{place?'日出日落按所选位置计算。':'设置地点后，日照将跟随当地的日出日落。'}{eco?'节能已开启。':''}数据保存在本机。</p>
       </Panel>}
     </>}
     {wallpaper&&hidden&&!quiet&&timer.until&&<button className="running" onClick={()=>open('timer')}>{phaseName[timer.phase]}　{format(timer,now)}</button>}

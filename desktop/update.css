@@ -1,0 +1,21 @@
+main { display: flex; flex-direction: column; overflow-wrap: anywhere }
+.row { padding-bottom: 12px; border-bottom: 1px solid var(--line); flex-shrink: 0 }
+#current { text-align: right; color: var(--jade); font-variant-numeric: tabular-nums }
+section { margin-block: auto; padding-block: 14px }
+h2 { font-size: 18px; color: var(--pine); margin: 0 0 7px }
+#detail, #message { color: #53685f; font-size: 13px; line-height: 1.7; text-wrap: pretty }
+#message { margin-top: 4px; white-space: pre-line }
+.error :is(h2, #message) { color: #924726 }
+#source { color: #576b60; font-size: 12px; padding: 6px 0 }
+#transfer { display: flex; align-items: center; gap: 10px; margin-bottom: 8px }
+progress { appearance: none; flex: 1; height: 6px; min-width: 0 }
+progress::-webkit-progress-bar { border-radius: 4px; overflow: hidden; background: #d8e0d6 }
+progress::-webkit-progress-value { background: var(--jade) }
+progress:indeterminate { appearance: auto; accent-color: var(--jade) }
+#percent { font-size: 13px; min-width: 36px }
+#back { color: var(--pine); background: #fffcf788; border: 1px solid #afc3b4 }
+#back:hover { background: #e5ecdf }
+#primary { background: var(--pine); color: #fffef4 }
+#primary:hover:not(:disabled) { background: #296654 }
+#back[hidden] + #primary { grid-column: 1 / -1 }
+@media (max-width: 360px) { :root { --gutter: 14px } }

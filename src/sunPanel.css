@@ -1,0 +1,109 @@
+.sun-panel {
+  --sun-gap: 12px;
+  --sun-key: 32px;
+  --sun-w: calc(100% - var(--safe-left,0px) - var(--safe-right,0px));
+  position: absolute;
+  z-index: 5;
+  right: calc(var(--safe-right,0px) + min(var(--edge),3vw));
+  bottom: calc(var(--foot) + 68px);
+  width: min(384px,calc(var(--sun-w) - 6vw));
+  max-height: calc(100% - var(--safe-top,0px) - var(--foot) - 80px);
+  padding: 18px 21px 14px;
+  overflow: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  color: var(--ink);
+  border: 1px solid #fffdf1ab;
+  border-radius: 19px;
+  background: linear-gradient(150deg,#fffdf4fa,#f6f4eafc);
+  box-shadow: 0 12px 60px #0b191650,0 2px 8px #12130922;
+  font: 14px/1.45 system-ui,'Microsoft YaHei',sans-serif;
+  animation: open .22s ease-out;
+}
+.sun-panel button { min-height: var(--sun-key); gap: 5px; border-radius: 9px }
+.sun-panel button:not(:disabled):hover { background: #dfe9dc; color: #1b5143 }
+.sun-panel button:focus-visible { outline: 2px solid #b37639; outline-offset: 1px }
+.sun-panel .sun-primary,.sun-panel .sun-cities [aria-pressed=true] { background: var(--jade); color: #fffbef }
+.sun-panel .sun-primary:not(:disabled):hover { color: white; background: #33715f }
+.sun-heading,.sun-locate,.sun-place,.sun-pages,.sun-events>div { display: flex; align-items: center }
+.sun-heading,.sun-pages { justify-content: space-between }
+.sun-heading { margin-bottom: var(--sun-gap) }
+.sun-heading h2 { font: 500 24px/1.25 'Songti SC','STSong','Noto Serif CJK SC','SimSun',serif; letter-spacing: .04em }
+.sun-heading span { margin-left: auto; margin-right: 7px; color: #536860; font-size: 12px }
+.sun-heading button,.sun-pages button { width: 34px }
+.sun-summary {
+  border-radius: 13px;
+  padding: 7px 12px 11px;
+  background: linear-gradient(105deg,#f4e0bf88,#e2e8dcb8 65%,#dde9e6);
+}
+.sun-place { gap: 6px; min-height: 27px }
+.sun-place svg { width: 16px; color: var(--jade) }
+.sun-place strong { white-space: nowrap; overflow: hidden; text-overflow: ellipsis }
+.sun-place span,.sun-place button,.sun-locate span,.sun-pages,.sun-error,.sun-coord-hint { color: #536860; font-size: 12px }
+.sun-place span,.sun-place button { flex-shrink: 0 }
+.sun-place button { margin-left: auto; min-height: 25px; padding: 0 3px; color: var(--jade) }
+.sun-events,.sun-tabs,.sun-fields { display: grid; grid-template-columns: 1fr 1fr }
+.sun-events { padding-top: 5px }
+.sun-events>div { gap: 6px; justify-content: center; font-size: 13px }
+.sun-events svg { color: #ac5c20; width: 20px; height: 20px }
+.sun-events time { font-weight: 600; font-size: 16px; font-variant-numeric: tabular-nums; white-space: nowrap }
+.sun-place:not(:has(button)) + .sun-events time { font-size: 13px }
+.sun-set { border-left: 1px solid #31574738 }
+.sun-set svg { color: #426c74 }
+.sun-locate { gap: 13px; margin: var(--sun-gap) 0 }
+.sun-locate button { min-height: 40px; padding: 0 13px; flex-shrink: 0 }
+.sun-locate svg { width: 17px }
+.sun-error,.sun-coord-hint[data-error=true] { color: #943e28 }
+.sun-error { margin-bottom: var(--sun-gap) }
+.sun-tabs { padding: 3px; background: #264f4312; border-radius: 11px; margin-bottom: var(--sun-gap) }
+.sun-tabs button[aria-pressed=true] { color: var(--jade); background: #fffdf5; box-shadow: 0 1px 4px #20180819; font-weight: 600 }
+.sun-cities,.sun-keys { display: grid; gap: 5px; grid-template-columns: repeat(4,minmax(0,1fr)) }
+.sun-cities button,.sun-keys button { background: #3555410c }
+.sun-pages { margin-top: 7px }
+.sun-pages button { background: #e4ebdf; color: var(--jade) }
+.sun-fields { gap: 8px }
+.sun-fields label,.sun-fields button {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  background: #fffef9;
+  border: 1px solid #23433938;
+  border-radius: 9px;
+  min-height: var(--sun-key);
+  padding: 4px 10px;
+  font-size: 13px;
+}
+.sun-fields button[aria-pressed=true] { border-color: var(--jade); background: #e0ecdd }
+.sun-fields input,.sun-fields b { flex: 1; border: none; background: none; min-width: 0; text-align: right; font-variant-numeric: tabular-nums }
+.sun-coord-hint { margin: 4px 0 }
+.sun-keys { grid-template-columns: repeat(5,minmax(0,1fr)) }
+.sun-keys .sun-primary { grid-column: span 2 }
+.sun-submit .sun-primary { width: 100%; min-height: 38px; margin-top: 6px }
+@media (max-height:640px) {
+  .sun-panel { --sun-gap: 8px; --sun-key: 29px; padding: 12px 16px 10px }
+  .sun-summary { padding: 3px 8px 6px }
+  .sun-heading h2 { font-size: 23px }
+  .sun-locate button { min-height: 35px }
+}
+@media (max-height:535px) {
+  .sun-panel { --sun-key: 27px; --sun-gap: 6px; bottom: calc(var(--safe-bottom,0px) + 6px); max-height: calc(100% - var(--safe-top,0px) - var(--safe-bottom,0px) - 12px) }
+}
+@media (max-width:390px),(max-height:455px) {
+  .sun-panel { padding: 10px 11px; font-size: 13px }
+  .sun-summary { padding: 3px 6px 6px }
+  .sun-events>div { gap: 4px; font-size: 12px }
+  .sun-events svg { width: 16px }
+  .sun-place:not(:has(button)) + .sun-events time { font-size: 12px }
+  .sun-locate { gap: 8px }
+  .sun-locate button { padding: 0 7px }
+  .sun-fields label,.sun-fields button { padding: 2px 5px }
+}
+@media (max-height:455px) and (min-width:490px) {
+  .sun-panel { width: min(650px,calc(var(--sun-w) - 6vw)); display: grid; grid-template-columns: 1fr 1fr; gap: 0 12px }
+  .sun-heading { grid-column: span 2 }
+  .sun-locate { flex-wrap: wrap }
+  .sun-locate button { width: 100% }
+  .sun-events svg { display: none }
+  .sun-place:has(button) span { display: none }
+  .sun-cities button { font-size: 12px }
+}

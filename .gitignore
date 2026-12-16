@@ -4,3 +4,11 @@ release
 .DS_Store
 *.log
 .env*
+/.native/
+*.p12
+*.pfx
+*.p8
+*.pem
+*.cer
+*.certSigningRequest
+*.keychain-db

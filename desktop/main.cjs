@@ -23,7 +23,7 @@ const backgroundColor = '#182821'
 const modes = ['window', 'wallpaper']
 
 let controller, scene, viewParent, tray, wallpaper, savedMode
-let error, healthCheck, resizeTimer, appearance, optionsWindow
+let error, healthCheck, resizeTimer, appearance, optionsWindow, updateWindow
 let shortcutActive = false
 let quitting = false
 const powerPauses = new Set()
@@ -73,6 +73,7 @@ function updateTray() {
       (mac ? '桌面点击需辅助功能权限，可改用窗口' : '桌面点击不可用，请改用窗口'), enabled: false })
   }
   if (optionsWindow) options.push({ label:'桌面与启动…', click: () => optionsWindow.open() })
+  if (updateWindow) options.push({ label:'版本更新…', click: () => updateWindow.open() })
   if (app.isPackaged) {
     options.push({ type:'separator' })
     options.push({ label: mac ? '在访达中显示青禾' : '打开系统卸载页面…', click: () => {
@@ -112,6 +113,7 @@ function syncPower() {
   scene.webContents.setBackgroundThrottling(paused || viewParent !== wallpaper?.host)
   scene.setVisible(!paused)
   wallpaper?.input?.pause(paused)
+  appearance?.pauseIcons(paused)
 }
 
 function powerChanged(cause, paused) {
@@ -232,6 +234,7 @@ function refreshDesktop() {
       wallpaper.native.layout(display.bounds)
       wallpaper.input?.resize(display)
       resizeView(wallpaper.host)
+      appearance?.refreshIcons()
       syncPower()
       notifyStatus()
     } catch {
@@ -286,6 +289,21 @@ function setupRenderer(contents) {
   ipcMain.on('qinghe:options', event => {
     if (trusted(event)) optionsWindow?.open()
   })
+  ipcMain.on('qinghe:updates', event => {
+    if (trusted(event)) updateWindow?.open()
+  })
+  ipcMain.handle('qinghe:locate', async event => {
+    if (!trusted(event) || !supported) return {error:'请手动选择地点。'}
+    try {
+      return await (mac ? require('./location-mac.cjs').locateMac() : require('./location.cjs').locateWindows())
+    } catch (err) {
+      return {error:/[\u4e00-\u9fff]/.test(err.message) ? err.message : '定位不可用，请手动选择地点。'}
+    }
+  })
+  ipcMain.on('qinghe:refresh-icons',(event,rects)=>{
+    if (!trusted(event) || mac || !wallpaper || !Array.isArray(rects) || rects.length>24) return
+    if (rects.every(b=>b && [b.x,b.y,b.width,b.height].every(Number.isFinite))) appearance.refreshIcons(rects)
+  })
   ipcMain.on('qinghe:palette', (event, field, level) => {
     if (trusted(event) && appearance?.scene(field,level)) {
       sendColor()
@@ -310,11 +328,17 @@ async function start() {
   if (supported) {
     appearance = createAppearance({
       store: storage(app.getPath('userData')), login: createLogin(app), windows: !mac,
-      makeIcons: persist => require('./icon-opacity.cjs').createIconOpacity(require('koffi'),persist),
+      makeIcons: (persist,fail) => require('./icon-opacity.cjs').nativeIcons(require('koffi'),persist,
+        () => wallpaper && !quitting && ({
+          ...wallpaper.native.pixelSize(), scale:wallpaper.display.scaleFactor,
+          contents:scene.webContents, size:scene.getBounds(),
+        }),
+        note=>{fail(note); optionsWindow?.publish()}),
       makeTint: require('./taskbar-color.cjs').createTaskbarColor,
       theme: () => ({ dark: nativeTheme.shouldUseDarkColors, contrast: nativeTheme.shouldUseHighContrastColors }),
     })
     optionsWindow = createOptionsWindow(appearance, sendColor)
+    updateWindow = require('./update-window.cjs').createUpdateWindow()
     if (!mac) nativeTheme.on('updated', () => {
       if (!wallpaper || quitting) return
       appearance.retint()

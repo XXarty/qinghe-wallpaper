@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; font-src 'self'; base-uri 'none'; form-action 'none'">
+  <title>青禾 · 版本更新</title>
+  <link rel="stylesheet" href="options.css">
+  <link rel="stylesheet" href="update.css">
+  <script src="update.js" defer></script>
+</head>
+<body>
+  <header>
+    <div class="brand" aria-hidden="true">
+      <svg viewBox="0 0 51 27">
+        <circle cx="30" cy="8" r="6" fill="#ce794e" stroke="none"/>
+        <path d="M1 20C11 18 14 6 21 8Q24 9 31 16M16 20C25 20 30 12 36 13S45 19 50 20M12 23q6-2 14-1t14 0m-18 3q4-1 10 0"/>
+      </svg>
+      青禾
+    </div>
+    <h1>版本更新</h1>
+    <button type="button" id="close" aria-label="关闭" title="关闭">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg>
+    </button>
+  </header>
+  <main>
+    <div class="row">
+      <svg viewBox="0 0 24 24" aria-hidden="true">
+        <rect x="2" y="4" width="20" height="13" rx="2"/>
+        <path d="M8 21h8m-4-4v4M5 13l4-4 4 4 2-2 4 4"/>
+      </svg>
+      <span>青禾独立版</span>
+      <span id="current"></span>
+    </div>
+    <section aria-live="polite" aria-atomic="true">
+      <h2 id="status">正在读取版本…</h2>
+      <p id="detail"></p>
+      <p id="message" hidden></p>
+    </section>
+    <div id="transfer" hidden>
+      <progress max="100" aria-label="下载进度"></progress>
+      <span id="percent"></span>
+    </div>
+    <p id="source">下载来源　GitHub Releases</p>
+  </main>
+  <footer>
+    <button type="button" id="back" hidden></button>
+    <button type="button" id="primary" disabled>检查应用更新</button>
+  </footer>
+</body>
+</html>

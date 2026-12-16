@@ -62,7 +62,8 @@ async function verify() {
     slider.dispatchEvent(new Event('input'))
     slider.dispatchEvent(new Event('change'))
   }`)
-  await until(() => changes === 1, 'No settings write received')
+  await until(() => writes.length === 1, 'No settings write received')
+  assert.equal(changes, 0, 'Icon changes must not update the wallpaper palette')
   assert.deepEqual(writes, [['icons', 55]])
   assert.equal(await evaluate('window.desktopOptions.read().then(state => state.icons)'), 55)
 

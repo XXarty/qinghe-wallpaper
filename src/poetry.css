@@ -1,0 +1,47 @@
+/* Keep the river visible to the left. The virtual desktop forwards clicks but
+   not wheel input, so size the page for the entire longest poem, including both stanzas. */
+.poetry{
+  --margin:clamp(12px,6vw,170px);
+  position:absolute;z-index:4;pointer-events:none;
+  right:calc(var(--safe-right,0px) + var(--margin));
+  top:calc(var(--safe-top,0px) + clamp(14px,8vh,108px));
+  bottom:calc(var(--foot) + 54px);
+  width:min(clamp(374px,34vw,536px),100% - var(--safe-right,0px) - var(--safe-left,0px) - 2 * var(--margin));
+  container-type:size;display:grid;align-items:center
+}
+.poem-sheet{
+  position:relative;pointer-events:auto;isolation:isolate;
+  display:flex;flex-direction:column;height:min(100%,21.5em);
+  background:radial-gradient(ellipse at top left,#e3edda,transparent 50%),linear-gradient(126deg,#fbf8eefe,#fff9eafc 65%,#f9f1dafc);
+  color:var(--ink);border:1px solid #fffef4c9;border-radius:8px;
+  box-shadow:0 16px 54px #24160542,0 2px 8px #3f271524;
+  padding:1.8em 1em .68em;font-size:min(4.86cqw,4.6cqh,24px);
+  text-align:center;overflow:hidden
+}
+.poem-sheet:before{content:'';position:absolute;pointer-events:none;inset:6px;border:1px solid #a98e4f50;border-radius:4px}
+.poem-hills{position:absolute;bottom:2.9em;left:0;width:100%;height:auto;opacity:.16;stroke:none;z-index:-1}
+.poem-sheet button{gap:.38em;border-radius:6px}
+.poem-sheet button:hover:not(:disabled){background:#315e4910;color:var(--jade)}
+.poem-close{position:absolute;top:.8em;right:.8em;width:2.25em;height:2.25em;font-size:.8em}
+.poem-leaf{display:flex;flex:1;flex-direction:column}
+.poem-heading h2{font:600 1.3em/1.35 'Songti SC','STSong','Noto Serif CJK SC','SimSun',serif;letter-spacing:.06em;color:var(--jade)}
+.poem-byline{display:flex;align-items:center;justify-content:center;gap:.8em;font-size:.82em;line-height:1.5;color:#7e5836;letter-spacing:.1em;margin-top:.6em}
+.poem-byline:before,.poem-byline:after{content:'';width:1.85em;height:1px;background:#b2976b8c}
+.poem-verse{flex:1;display:flex;flex-direction:column;justify-content:center;gap:.6em}
+.poem-verse p{margin:0;white-space:pre;line-height:1.96;letter-spacing:.04em}
+.poem-verse p:not(:only-child){line-height:1.77}
+.poem-turn{display:flex;align-items:center;justify-content:space-between;flex-shrink:0;border-top:1px solid #957e463d;padding-top:.4em;color:var(--jade)}
+.poem-turn button{min-height:2.75em;padding:0 .55em;font-size:.8em}
+.poem-turn span{font:600 1em/1 var(--nums);font-variant-numeric:lining-nums tabular-nums}
+.poem-turn i{font-style:normal;padding:0 .14em;color:#b2a27c}
+@media(max-width:860px){.poetry{--margin:var(--edge)}}
+@media(max-height:460px){.poetry{top:calc(var(--safe-top,0px) + 10px)}}
+@media(max-height:330px){.poetry{bottom:calc(var(--safe-bottom,0px) + 10px)}}
+@container (height < 330px){
+  .poem-sheet{font-size:min(4.86cqw,5.55cqh);padding:1.1em 1em .5em}
+  .poem-heading h2{font-size:1.2em}
+  .poem-byline{margin-top:.25em}
+  .poem-verse p{line-height:1.68}
+  .poem-verse p:not(:only-child){line-height:1.53}
+  .poem-hills{opacity:.1}
+}

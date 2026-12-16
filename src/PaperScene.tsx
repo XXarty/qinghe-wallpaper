@@ -1,10 +1,10 @@
 import { useEffect, useRef, useState, type CSSProperties } from 'react'
 import { PaperGarden } from './PaperGarden'
 import type { Farm } from './farm/model'
-import { daylight } from './daylight'
+import { SceneLight } from './SceneLight'
 import './paper.css'
 
-type SceneState={field:boolean,eco:boolean,farm:Farm,lamp:boolean,now:number,wallpaper:boolean,paused:boolean}
+type SceneState={field:boolean,eco:boolean,farm:Farm,lamp:boolean,now:number,wallpaper:boolean,paused:boolean,sunlight:number}
 type SceneActions={action:(key:string)=>void,hover:(key:string,x:number,y:number)=>void}
 
 const roomSpots:[string,number,number,number,number][]=[
@@ -60,8 +60,8 @@ function Glints({field,market}:{field:boolean,market:boolean}){
 
 export function PaperScene({config,action,hover,tips,market}:SceneActions&{config:SceneState,market:boolean,tips:Record<string,string>}){
   const {field,now,lamp,eco,farm}=config
-  const light=daylight(new Date(now))
-  const awake=light>.29
+  const light=config.sunlight
+  const awake=light>.3
   const [touch,setTouch]=useState({key:'',n:0})
   const [hidden,setHidden]=useState(document.hidden)
   const area=useRef<HTMLDivElement>(null)
@@ -89,8 +89,9 @@ export function PaperScene({config,action,hover,tips,market}:SceneActions&{confi
     const id=setInterval(draw,config.wallpaper?200:125)
     return ()=>clearInterval(id)
   },[field,market,muted,awake,config.wallpaper])
-  const vars={'--night':1-light,'--glow':lamp?1:0} as CSSProperties
-  const sky={backgroundImage:'url(./art/'+(market?'lane':field?'garden':'bank')+'.webp)'}
+  const vars={'--night':1-light,'--glow':lamp?1:0,'--room-light':1-(1-light)**1.35*(lamp ? .34 : .55)} as CSSProperties
+  const plate=market?'lane':field?'garden':'bank'
+  const sky={backgroundImage:'url(./art/'+plate+'.webp)'}
   return <div className={'painting'+(!field?' nook':'')+(muted?' still':'')} ref={area} style={vars}
     onClick={()=>action('')} onPointerLeave={()=>hover('',0,0)}>
     <div className="paper-world">
@@ -98,9 +99,8 @@ export function PaperScene({config,action,hover,tips,market}:SceneActions&{confi
         {field&&awake&&<Street field={!market}/>}
         {!muted&&<Glints field={field} market={market}/>}
         {field&&!market&&<PaperGarden farm={farm} now={now} action={action} hover={hover}/>}
-        <div className="moonlight"/>
+        <SceneLight scene={plate} light={light}/>
         {!field&&<>
-          <i className="window-light"/>
           {touch.key==='duck'&&<i className="rings" key={touch.n}/>}
         </>}
       </div>

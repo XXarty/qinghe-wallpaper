@@ -1,6 +1,5 @@
 import { useEffect, useState } from 'react'
 import { Moon, Sun } from 'lucide-react'
-import { daylight } from './daylight'
 import { pad } from './ui'
 
 function cn(n:number):string {
@@ -11,7 +10,9 @@ function cn(n:number):string {
 // Only this small clock redraws every second. Always reread the system
 // clock rather than counting ticks. Polling remains accurate across sleep,
 // time zone changes and daylight saving transitions.
-export function LocalTime({visible,paused,onMinute}:{visible:boolean,paused:boolean,onMinute:(time:number)=>void}){
+export function LocalTime({visible,paused,onMinute,sunny,openSun}:{
+  visible:boolean,paused:boolean,onMinute:(time:number)=>void,sunny:boolean,openSun:()=>void
+}){
   const [time,setTime]=useState(Date.now)
   useEffect(()=>{
     let id=0,previous=''
@@ -44,9 +45,9 @@ export function LocalTime({visible,paused,onMinute}:{visible:boolean,paused:bool
   if(!visible)return null
   const date=new Date(time)
   const clock=pad(date.getHours())+':'+pad(date.getMinutes())
-  return <div className="date" title="跟随本机时间">
-    {daylight(date)>.3?<Sun/>:<Moon/>}
+  return <button className="date" title="查看所在地与日照" onClick={openSun}>
+    {sunny?<Sun/>:<Moon/>}
     <time dateTime={date.toISOString()} aria-label={'本机时间 '+clock+':'+pad(date.getSeconds())}>{clock}<small>:{pad(date.getSeconds())}</small></time>
     <span>{cn(date.getMonth()+1)}月{cn(date.getDate())}日　周{'日一二三四五六'[date.getDay()]}</span>
-  </div>
+  </button>
 }

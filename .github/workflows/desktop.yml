@@ -1,6 +1,15 @@
 name: Desktop packages
 on:
   workflow_dispatch:
+    inputs:
+      sign_macos:
+        description: '用 Developer ID 签名并公证两种 Mac 包（需先配置 mac-signing）'
+        type: boolean
+        default: false
+      publish:
+        description: '全部验证通过后将四个包一起发布到 GitHub Releases'
+        type: boolean
+        default: false
   push:
     branches: [main]
     paths: ['src/**', 'public/**', 'desktop/**', 'scripts/**', 'tests/**', 'build/**', '.github/workflows/desktop.yml', 'package*.json', 'index.html', 'vite.config.ts', 'tsconfig.json']
@@ -8,14 +17,20 @@ permissions:
   contents: read
 jobs:
   desktop:
+    if: github.ref == 'refs/heads/main'
     strategy:
       fail-fast: false
       matrix:
         os: [windows-latest, macos-latest, macos-15-intel]
     runs-on: ${{ matrix.os }}
-    timeout-minutes: 18
+    timeout-minutes: 45
+    environment:
+      name: ${{ inputs.sign_macos && matrix.os != 'windows-latest' && 'mac-signing' || 'build' }}
+      deployment: false
     steps:
       - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
       - uses: actions/setup-node@v6
         with:
           node-version: 24
@@ -32,9 +47,25 @@ jobs:
             node node_modules/electron/cli.js --force-device-scale-factor=$factor tests/windows-layout.cjs
             if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           }
+      - name: Check click-through icon blending in a private Windows host
+        if: runner.os == 'Windows'
+        run: node node_modules/electron/cli.js tests/windows-blend.cjs
       - run: npm run pack
+        if: runner.os != 'macOS' || !inputs.sign_macos
         env:
           CSC_IDENTITY_AUTO_DISCOVERY: 'false'
+      - name: Sign with Developer ID, notarize and verify
+        if: runner.os == 'macOS' && inputs.sign_macos
+        run: npm run pack:signed
+        env:
+          CSC_LINK: ${{ secrets.CSC_LINK }}
+          CSC_KEY_PASSWORD: ${{ secrets.CSC_KEY_PASSWORD }}
+          APPLE_ID: ${{ secrets.APPLE_ID }}
+          APPLE_APP_SPECIFIC_PASSWORD: ${{ secrets.APPLE_APP_SPECIFIC_PASSWORD }}
+          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+      - name: Check actual Mac ZIP with the in-app updater
+        if: runner.os == 'macOS'
+        run: node desktop/update-mac.test.cjs release/Qinghe-*.zip
       - name: Verify packaged desktop options in an isolated window
         if: runner.os == 'Windows'
         run: node node_modules/electron/cli.js tests/options-window.cjs release/win-unpacked/resources/app.asar
@@ -65,8 +96,29 @@ jobs:
           node tests/embedded.cjs
           node tests/watercolour.cjs
           node tests/options.cjs
+          node tests/update-panel.cjs
       - uses: actions/upload-artifact@v6
         with:
           name: Qinghe-Wallpaper-Engine
           path: release/wallpaper-engine/
           if-no-files-found: error
+  publish:
+    if: github.event_name == 'workflow_dispatch' && inputs.publish && github.ref == 'refs/heads/main'
+    needs: [desktop, wallpaper-engine]
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    permissions:
+      contents: write
+    concurrency: qinghe-releases
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v6
+        with:
+          path: artifacts
+      - name: Publish one verified version across all platforms
+        run: bash scripts/publish.sh
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SIGN_MACOS: ${{ inputs.sign_macos }}

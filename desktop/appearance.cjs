@@ -48,7 +48,11 @@ function createAppearance({store,login,windows,makeIcons,makeTint,theme}) {
     // Each adapter checks the current Explorer process, window and exact
     // applied state before rolling back. Never overwrite a newer user's edit.
     try {
-      icons=makeIcons(value=>store.write('icons-restore',value))
+      icons=makeIcons(value=>store.write('icons-restore',value), note=>{
+        prefs.icons=100
+        iconNote=note
+        save()
+      })
       const result=icons.recover(store.read('icons-restore'))
       if (!result.ok) {
         iconBlocked=true
@@ -131,6 +135,8 @@ function createAppearance({store,login,windows,makeIcons,makeTint,theme}) {
       return wallpaper
     },
     retint:applyTint,
+    refreshIcons:exclusions=>icons?.refresh?.(exclusions),
+    pauseIcons:paused=>icons?.pause?.(paused),
     mode(active){
       if(active===wallpaper&&active)return
       wallpaper=active
