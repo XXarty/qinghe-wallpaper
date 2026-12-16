@@ -43,6 +43,14 @@ jobs:
           cache: npm
       - run: npm ci --ignore-scripts
       - run: npm run wallpaper
+      - name: Check the local wallpaper and clock in headless Chrome
+        env:
+          CHROMIUM_PATH: /usr/bin/google-chrome
+        run: |
+          npm install --prefix "$RUNNER_TEMP/qinghe-browser" --no-save --ignore-scripts playwright@1.62.1
+          export NODE_PATH="$RUNNER_TEMP/qinghe-browser/node_modules"
+          node tests/embedded.cjs
+          node tests/watercolour.cjs
       - uses: actions/upload-artifact@v6
         with:
           name: Qinghe-Wallpaper-Engine

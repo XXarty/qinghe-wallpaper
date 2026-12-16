@@ -41,7 +41,8 @@
 .response{position:absolute;top:16%;left:36%;font:clamp(15px,2.5vw,58px)/1 serif;color:#fff7d6;animation:up 1.6s ease-out forwards;opacity:0;text-shadow:0 1px 8px #834421}
 @keyframes up{0%{opacity:0}30%{opacity:1}100%{transform:translate(-10%,-155%) rotate(12deg);opacity:0}}
 .room-frame{width:100%;height:100%;stroke:none}
-.nook .wash.panorama{left:10%;top:13.5%;width:41.2%;height:46%}
+/* Contain the two raised night washes below the opaque frame and furniture. */
+.nook .wash.panorama{isolation:isolate;left:10%;top:13.5%;width:41.2%;height:46%}
 .panorama:before,.panorama:after,.bank-edge{content:'';position:absolute;inset:0;background-image:inherit;background-size:100% 100%}
 .panorama:before{transform:translateY(-99.8%) scaleY(-1)}
 .panorama:after{transform:translateY(99.8%) scaleY(-1)}
@@ -49,5 +50,5 @@
 .panorama .moonlight{inset:-28% -14%;z-index:1}
 .panorama .window-light{z-index:2}
 .nook .cuppa{left:32%;top:58%}
-.nook .warmth{background:radial-gradient(ellipse 5% 9% at 72% 24%,#fff4c2ac,#ffc35655 60%,transparent 76%),radial-gradient(ellipse 25% 52% at 72% 24%,#ffb3456f,transparent 80%)}
+.nook .warmth{opacity:var(--glow);transition:opacity .35s ease;background:radial-gradient(ellipse 5% 9% at 72% 24%,#fff4c2ac,#ffc35655 60%,transparent 76%),radial-gradient(ellipse 25% 52% at 72% 24%,#ffb3456f,transparent 80%)}
 .nook .spot-flowers{clip-path:polygon(0 15%,52% 0,100% 20%,100% 100%,0 100%)}

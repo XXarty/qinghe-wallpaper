@@ -1,0 +1,136 @@
+// Run after npm run wallpaper. This tests the built file:// payload and the
+// renderer side of desktop IPC without changing the OS clock or wallpaper.
+const { chromium } = require('playwright')
+const assert = require('node:assert/strict')
+const { resolve } = require('node:path')
+const { pathToFileURL } = require('node:url')
+
+const origins = {}
+const entry = folder => origins[folder] || pathToFileURL(resolve(folder, 'index.html')).href
+const options = { viewport:{ width:1200,height:675 }, locale:'zh-CN', timezoneId:'Asia/Shanghai' }
+const errors = []
+async function setup(browser,timezoneId=options.timezoneId) {
+  const page = await browser.newPage({...options,timezoneId})
+  page.setDefaultTimeout(10000)
+  page.on('pageerror', e => errors.push(e.message))
+  page.on('requestfailed', r => errors.push(r.url() + ' ' + r.failure().errorText))
+  page.on('request', r => { if (/^https?:/.test(r.url())&&!Object.values(origins).some(url=>r.url().startsWith(url))) errors.push('外部请求 '+r.url()) })
+  page.on('console', m => { if (m.type()==='error') errors.push(m.text()) })
+  return page
+}
+async function clock(page,time,date) {
+  await page.waitForFunction(([value,day]) => {
+    const el=document.querySelector('time')
+    return el?.textContent===value && el.nextElementSibling.textContent===day
+  },[time,date])
+  assert(await page.locator('time').isVisible())
+}
+const set = (page,iso) => page.clock.setFixedTime(new Date(iso))
+const button = (page,name) => page.getByRole('button',{name,exact:true})
+async function wallpaper(browser) {
+  const page=await setup(browser)
+  await set(page,'2026-12-31T23:59:59+08:00')
+  await page.goto(entry('release/wallpaper-engine'))
+  await page.locator('.embedded footer').waitFor()
+  await clock(page,'23:59:59','十二月三十一日　周四')
+  await set(page,'2027-01-01T00:00:01+08:00')
+  await clock(page,'00:00:01','一月一日　周五')
+  const night=()=>page.locator('.painting').evaluate(el=>el.style.getPropertyValue('--night'))
+  assert.equal(await night(),'1')
+  assert.equal(await page.locator('.panorama').evaluate(el=>getComputedStyle(el).isolation),'isolate')
+  await button(page,'熄灯').click()
+  await page.waitForFunction(()=>getComputedStyle(document.querySelector('.warmth')).opacity==='0')
+  await button(page,'点灯').click()
+  await page.waitForFunction(()=>getComputedStyle(document.querySelector('.warmth')).opacity==='1')
+  await page.evaluate(()=>window.wallpaperPropertyListener.setPaused(true))
+  await page.locator('.painting.still').waitFor()
+  await set(page,'2027-01-01T11:42:13+08:00')
+  await page.evaluate(()=>window.wallpaperPropertyListener.setPaused(false))
+  await clock(page,'11:42:13','一月一日　周五')
+  assert.equal(await night(),'0')
+  await page.locator('footer').waitFor({state:'hidden'})
+  await set(page,'2027-01-01T11:42:14+08:00')
+  await clock(page,'11:42:14','一月一日　周五')
+  assert.equal(await page.locator('.running').count(),0)
+  await page.mouse.move(250,610)
+  await button(page,'去田园').click()
+  await page.locator('.pg-bed').first().waitFor()
+  await button(page,'逛河街').click()
+  await button(page,'包子铺').click()
+  await page.getByRole('status').filter({hasText:'包子'}).waitFor()
+  await page.evaluate(()=>document.fonts.ready)
+  assert(await page.evaluate(()=>[...document.fonts].every(f=>f.status!=='error')))
+  await page.close()
+}
+
+async function native(browser) {
+  const page=await setup(browser,'America/New_York')
+  await set(page,'2027-01-01T10:20:00+08:00')
+  await page.addInitScript(()=>{
+    window.qinghe={
+      status:async()=>({mode:'wallpaper',direct:true,supported:true,platform:'win32',
+        insets:{top:0,bottom:44,left:0,right:0}}),
+      onStatus:()=>()=>{},
+      onResume:fn=>{window.resume=fn;return ()=>{}},
+      onPointer:fn=>{window.point=fn;return ()=>{}},
+      notify:()=>{}
+    }
+  })
+  await page.goto(entry('dist'))
+  await page.locator('.embedded footer').waitFor()
+  await clock(page,'21:20:00','十二月三十一日　周四')
+  const click = (x,y) => page.evaluate(([x,y])=>window.point({kind:'click',x,y}),[x,y])
+  const press = async name=>{
+    const el=button(page,name)
+    await el.waitFor()
+    const box=await el.boundingBox()
+    await click(box.x+box.width/2, box.y+box.height/2)
+  }
+  const save = fn=>page.waitForFunction(fn)
+  await click(1030,397)
+  await page.getByRole('dialog',{name:'番茄钟'}).waitFor()
+  await press('延长一分钟')
+  await page.getByText('26 分钟',{exact:true}).waitFor()
+  await press('开始')
+  await save(()=>JSON.parse(localStorage.getItem('qinghe.v1')).timer.until)
+  await press('关闭')
+  await press('去田园')
+  await page.locator('.pg-bed').first().waitFor()
+  await click(440,290)
+  await save(()=>JSON.parse(localStorage.getItem('qinghe.v1')).farm.seeds.ruby===1)
+  await click(440,290)
+  await page.getByRole('dialog',{name:'种子袋 · 01'}).waitFor()
+  await press('番茄 ∞')
+  await save(()=>JSON.parse(localStorage.getItem('qinghe.v1')).farm.plots[0]?.crop==='tomato')
+  await click(440,290)
+  await save(()=>JSON.parse(localStorage.getItem('qinghe.v1')).farm.plots[0].watered)
+  await set(page,'2027-01-01T13:02:17+08:00')
+  await page.evaluate(()=>window.resume())
+  await clock(page,'00:02:17','一月一日　周五')
+  await save(()=>JSON.parse(localStorage.getItem('qinghe.v1')).timer.done===1)
+  await page.close()
+}
+
+async function test() {
+  const browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH||undefined,args:['--disable-webgl']})
+  const servers=[]
+  try{
+    // Administratively managed browsers may forbid navigating to file URLs.
+    if(process.env.TEST_LOCAL_HTTP==='1'){
+      const { preview } = await import('vite')
+      for (const folder of ['dist', 'release/wallpaper-engine']) {
+        const server=await preview({build:{outDir:folder},preview:{host:'127.0.0.1',port:0,open:false}})
+        servers.push(server)
+        origins[folder]=server.resolvedUrls.local[0]
+      }
+    }
+    await Promise.all([wallpaper(browser),native(browser)])
+    assert.deepEqual(errors,[])
+    console.log('本地壁纸包、静置常显、跨年、时区、暂停与恢复、桌面点击转发和种田计时均通过。')
+  }finally{
+    if(errors.length)console.error(errors)
+    await browser.close()
+    for (const server of servers)await server.close()
+  }
+}
+test().catch(error=>{console.error(error);process.exitCode=1})
