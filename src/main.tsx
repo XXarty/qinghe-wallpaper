@@ -1,27 +1,16 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { createRoot } from 'react-dom/client'
-import { ArrowRight, ShoppingBasket as Basket, Bell, Box, EyeOff, House, Lamp, Leaf, Maximize, Minimize, Moon, Music2, Pause, Play, Settings as Settings2, Sprout, Sun, Timer as Clock, Wallpaper } from 'lucide-react'
+import { ArrowRight, ShoppingBasket as Basket, Bell, EyeOff, House, Lamp, Leaf, Maximize, Minimize, Music2, Pause, Play, Settings as Settings2, Sprout, Timer as Clock, Wallpaper } from 'lucide-react'
 import { audio, defaultAudioSettings, type AudioSettings } from './audio'
 import { harvest, NAMES, plant, plotInfo, restoreFarm, water, type Crop } from './farm/model'
 import { restoreTimer, tick, toggle } from './timer'
-import type { createWorld } from './world/scene'
+import { LocalTime } from './LocalTime'
+import { bindDesktopPointer, engine, type NativeStatus } from './wallpaper'
 import { daylight } from './daylight'
 import { PaperScene } from './PaperScene'
 import { Barn, format, pad, Panel, phaseName, Player, SeedBox, Setting, TimerPanel } from './ui'
 import '@fontsource/cormorant-garamond/latin-600.css'
 import './style.css'
-
-type NativeStatus = {mode:'wallpaper'|'window', supported:boolean, interactive:boolean,platform:string,error?:string}
-declare global {
-  interface Window {
-    qinghe?: {
-      status:()=> Promise<NativeStatus>
-      setMode:(mode:NativeStatus['mode'])=>Promise<NativeStatus>
-      onStatus:(fn:(s:NativeStatus)=>void)=>()=>void
-      notify:(title:string,body:string)=>void
-    }
-  }
-}
 
 const key='qinghe.v1'
 function read(){
@@ -29,24 +18,11 @@ function read(){
 }
 const stored=read()
 type Overlay='sound'|'settings'|'timer'|'barn'|'seed'|'plots'|null
-const chinaDigits='一二三四五六七八九'
-function cn(n:number):string {
-  if(n<10)return chinaDigits[n-1]
-  return (n>=20?cn(Math.floor(n/10)):'')+'十'+(n%10?cn(n%10):'')
-}
-
-function Branding({date}:{date:Date}){
-  return <header>
-    <div className="wordmark"><svg viewBox="0 0 74 36" aria-hidden="true">
+function Branding(){
+  return <div className="wordmark"><svg viewBox="0 0 74 36" aria-hidden="true">
       <circle cx="44" cy="12" r="8.8" fill="#ffe5a0" stroke="none"/>
       <path d="M1 29C13 27 21 8 30 11Q35 12 45 22M24 29C36 29 44 18 52 18S65 28 73 29M18 31q8-3 20-1t16 0m-27 4q6-1 13 0" strokeWidth="1.8" strokeLinecap="round"/></svg>
       青禾<span>闲</span></div>
-    <div className="date">
-      {daylight(date)>.3?<Sun/>:<Moon/>}
-      <time>{pad(date.getHours())}:{pad(date.getMinutes())}</time>
-      <span>{cn(date.getMonth()+1)}月{cn(date.getDate())}日　周{'日一二三四五六'[date.getDay()]}</span>
-    </div>
-  </header>
 }
 function App(){
   const [now,setNow]=useState(Date.now)
@@ -65,21 +41,30 @@ function App(){
   const [selected,setSelected]=useState(-1)
   const [hover,setHover]=useState({id:'',x:0,y:0})
   const [message,setMessage]=useState('')
-  const [mode,setMode]=useState<'nook'|'model'>(stored.mode==='model'?'model':'nook')
-  const scene=useRef<ReturnType<typeof createWorld>|null>(null)
-  const canvas=useRef<HTMLCanvasElement>(null)
+  const [showClock,setShowClock]=useState(stored.clock!==false)
+  const [paused,setPaused]=useState(false)
+  const [awake,setAwake]=useState(false)
+  const idle=useRef(0)
+  const wake=useCallback(()=>{
+    setAwake(true)
+    clearTimeout(idle.current)
+    idle.current=window.setTimeout(()=>setAwake(false),5500)
+  },[])
   const notice=useRef(0)
   const notify=useCallback((msg:string,delay=2500)=>{
     clearTimeout(notice.current)
     setMessage(msg)
     notice.current=window.setTimeout(()=>setMessage(''),delay)
   },[])
-  const wallpaper=native?.mode==='wallpaper'
-  const hidden=quiet||wallpaper
+  const wallpaper=engine||native?.mode==='wallpaper'
+  const hidden=quiet||(wallpaper&&!awake&&!panel)
+  const inset=native?.insets
+  const layout=wallpaper?{
+    '--safe-top':(inset?.top??0)+'px','--safe-bottom':(inset?.bottom??44)+'px',
+    '--safe-left':(inset?.left??0)+'px','--safe-right':(inset?.right??0)+'px'
+  } as React.CSSProperties:undefined
   const date=new Date(now)
-  const config={field,eco,lamp,now,farm,wallpaper}
-  const latest=useRef(config)
-  latest.current=config
+  const config={field,eco,lamp,now,farm,wallpaper,paused}
   const close=()=>setPanel(null)
   const open=(item:Overlay)=>setPanel(panel===item?null:item)
   useEffect(()=>{
@@ -88,23 +73,46 @@ function App(){
     const onStatus=(s:NativeStatus)=>{
       setNative(s)
       if(s.error)notify(s.error,5200)
-      if(s.mode==='wallpaper'||s.interactive){ setQuiet(false);close() }
+      setQuiet(false);close();setHover({id:'',x:0,y:0})
+      if(s.mode==='wallpaper')wake()
     }
     window.qinghe?.status().then(onStatus)
     const off=window.qinghe?.onStatus(onStatus)
+    if(engine)window.wallpaperPropertyListener={setPaused:value=>{setPaused(value);update()}}
     document.addEventListener('visibilitychange',update)
     document.addEventListener('fullscreenchange',full)
-    return ()=>{off?.();document.removeEventListener('visibilitychange',update);document.removeEventListener('fullscreenchange',full)}
-  },[notify])
-  // Between Pomodoros the clock only needs a minute refresh. While in the
-  // garden, also wake at the exact instant a crop enters a new growth stage.
+    return ()=>{
+      off?.();clearTimeout(idle.current)
+      document.removeEventListener('visibilitychange',update)
+      document.removeEventListener('fullscreenchange',full)
+      if(engine)delete window.wallpaperPropertyListener
+    }
+  },[notify,wake])
+  useEffect(()=>{
+    if(!wallpaper)return
+    const motion=(event:PointerEvent)=>{
+      if(event.clientY>innerHeight-(inset?.bottom??44)-113)wake()
+    }
+    const reveal=()=>wake()
+    const off=engine?undefined:bindDesktopPointer()
+    window.addEventListener('pointermove',motion)
+    window.addEventListener('click',reveal,true)
+    wake()
+    return ()=>{
+      off?.()
+      window.removeEventListener('pointermove',motion)
+      window.removeEventListener('click',reveal,true)
+    }
+  },[wallpaper,inset,wake])
+  // LocalTime supplies minute ticks. Only wake more often for a running
+  // Pomodoro or at the exact instant a crop enters a new stage.
   useEffect(()=>{
     const time=Date.now()
     if(timer.until){
       const id=window.setInterval(()=>setNow(Date.now()),1000)
       return ()=>clearInterval(id)
     }
-    let delay=60_000-time%60_000
+    let delay=Infinity
     if(field){
       for(const plot of farm.plots){
         if(!plot)continue
@@ -114,13 +122,14 @@ function App(){
         }
       }
     }
+    if(!Number.isFinite(delay)||delay>60_000)return
     const id=window.setTimeout(()=>setNow(Date.now()),delay+5)
     return ()=>clearTimeout(id)
   },[timer.until,field,timer.until?null:now,farm])
   useEffect(()=>{
-    try{localStorage.setItem(key,JSON.stringify({timer,farm,field,eco,lamp,bell,mode}))}
+    try{localStorage.setItem(key,JSON.stringify({timer,farm,field,eco,lamp,bell,clock:showClock}))}
     catch{notify('无法写入本地存档，请检查可用空间。')}
-  },[timer,farm,field,eco,lamp,bell,mode,notify])
+  },[timer,farm,field,eco,lamp,bell,showClock,notify])
   useEffect(()=>{
     const next=tick(timer,now)
     if(next===timer)return
@@ -157,7 +166,6 @@ function App(){
     if(next===farm)return
     setFarm(next)
     setNow(time)
-    scene.current?.effect(selected,false)
     close()
     notify('已播下'+NAMES[crop]+'，再点一次可以浇水。')
   }
@@ -178,7 +186,6 @@ function App(){
       notify([(result.giant?'硕大':'')+NAMES[result.crop]+' × '+result.amount,...extra].join('　·　'),3400)
     }else if(!info.watered){
       setFarm(water(farm,i,time))
-      scene.current?.effect(i,true)
       notify(NAMES[info.crop]+'已浇水，收成多一份。')
     }else notify(describe(i))
   }
@@ -209,11 +216,9 @@ function App(){
     if(id==='chair'){open('timer')}
     if(id==='drawer'){open('barn')}
     if(id==='shelf'){open('sound')}
-    if(mode!=='model'){
-      if(id==='cat')notify('小猫打了个呼噜，又眯上了眼。',1800)
-      if(id==='tea')notify('茶汤正暖，歇一会儿。',1800)
-      if(id==='flowers')notify('一枝春色入窗来。',1800)
-    }
+    if(id==='cat')notify('小猫打了个呼噜，又眯上了眼。',1800)
+    if(id==='tea')notify('茶汤正暖，歇一会儿。',1800)
+    if(id==='flowers')notify('一枝春色入窗来。',1800)
     if(id==='book'||id==='scroll'){
       const poems=['山光悦鸟性，潭影空人心。','小舟从此逝，江海寄余生。','采菊东篱下，悠然见南山。','松风吹解带，山月照弹琴。']
       notify(poems[last.current++%poems.length],3700)
@@ -230,46 +235,17 @@ function App(){
     return ()=>window.removeEventListener('keydown',onKey)
   })
   useEffect(()=>()=>audio.dispose(),[])
-  useEffect(()=>{
-    setHover({id:'',x:0,y:0})
-    if(mode!=='model')return
-    const target=canvas.current!
-    let cancelled=false
-    const paper=()=>{
-      setMode('nook')
-      notify('当前设备无法启用立体视角，已切换到水彩画面。')
-    }
-    const lost=(event:Event)=>{event.preventDefault();paper()}
-    target.addEventListener('webglcontextlost',lost)
-    void import('./world/scene').then(({createWorld})=>{
-      if(cancelled)return
-      if(!target.getContext('webgl2',{antialias:true,powerPreference:'low-power'})){paper();return}
-      scene.current=createWorld(target,latest.current,{
-        action:id=>handle.current(id),
-        hover:(id,x,y)=>setHover({id,x,y})
-      })
-    }).catch(()=>{if(!cancelled)paper()})
-    return ()=>{
-      cancelled=true
-      target.removeEventListener('webglcontextlost',lost)
-      scene.current?.dispose()
-      scene.current=null
-    }
-  },[mode,notify])
-  useEffect(()=>{scene.current?.sync(config)},[field,lamp,now,farm,eco,wallpaper])
   const tips:Record<string,string>={market:'逛河街',duck:'逗逗小鸭',drawer:'查看收成',chair:'打开番茄钟',shelf:'打开随身听',scroll:'读一首诗',home:'回书房',bao:'包子铺',teaHouse:'听一曲茶乐',tea:'斟一杯茶',flowers:'轻拂花枝',cat:'摸摸小猫',book:'翻一页书',lantern:lamp?'熄灯':'点灯'}
   const tip=hover.id.startsWith('plot-')?describe(Number(hover.id.slice(5))):tips[hover.id]
   const areas=<div className="plotlist">{farm.plots.map((_,i)=><button key={i} onClick={()=>tend(i)}>
     <b>{pad(i+1)}</b>{describe(i)}</button>)}</div>
   const active=sound.playing||sound.rain+sound.stream+sound.birds>0
-  return <main className={field?'outside':'inside'}>
-    {mode==='model'
-      ? <canvas ref={canvas} aria-label={field?'田园 · 点击地块播种、浇水或采收':'书房 · 点击茶壶、花枝、小猫、灯笼或书卷'}/>
-      : <PaperScene config={config} market={market} tips={tips}
-        action={id=>handle.current(id)} hover={(id,x,y)=>setHover({id,x,y})}/>}
+  return <main className={(field?'outside':'inside')+(wallpaper?' embedded':'')} style={layout}>
+    <PaperScene config={config} market={market} tips={tips}
+      action={id=>handle.current(id)} hover={(id,x,y)=>setHover({id,x,y})}/>
+    <header>{!hidden&&<Branding/>}<LocalTime paused={paused} visible={showClock&&!quiet} onMinute={setNow}/></header>
     {!hidden&&<>
       <div className="shade"/>
-      <Branding date={date}/>
       {tip&&!panel&&!message&&<span className="tip" style={{left:Math.min(innerWidth-145,Math.max(145,hover.x)),top:Math.max(48,hover.y-42)}}>{tip}</span>}
       <footer>
         <div className="travel">
@@ -284,7 +260,7 @@ function App(){
         </div>
         <nav>
           <button aria-label="随身听" title="随身听" className={active?'playing':''} onClick={()=>open('sound')}><Music2/></button>
-          {!native?.interactive&&<button aria-label={full?'退出全屏':'全屏'} title={full?'退出全屏':'全屏'} onClick={async()=>{
+          {!wallpaper&&<button aria-label={full?'退出全屏':'全屏'} title={full?'退出全屏':'全屏'} onClick={async()=>{
             try{if(document.fullscreenElement)await document.exitFullscreen();else await document.documentElement.requestFullscreen()}
             catch{notify('请使用系统菜单切换全屏。')}
           }}>{full?<Minimize/>:<Maximize/>}</button>}
@@ -293,25 +269,29 @@ function App(){
       </footer>
       {panel&&<div className="dismiss" onClick={close}/>}
       {panel==='timer'&&<Panel label="番茄钟" position="center" close={close}>
-        <TimerPanel key={timer.phase} timer={timer} now={now} set={setTimer} toggle={start}/>
+        <TimerPanel key={timer.phase} timer={timer} now={now} set={setTimer} toggle={start} embedded={wallpaper}/>
       </Panel>}
       {panel==='sound'&&<Panel label="随身听" close={close}><Player sound={sound} change={changeAudio}/></Panel>}
       {panel==='seed'&&<Panel label={'种子袋 · '+pad(selected+1)} position="seedbox" close={close}><SeedBox farm={farm} sow={sow}/></Panel>}
       {panel==='barn'&&<Panel label="谷仓" position="left" close={close}><Barn farm={farm}/><button className="wide-btn" onClick={()=>open('plots')}>逐块照料</button></Panel>}
       {panel==='plots'&&<Panel label="逐块照料" position="left" close={close}>{areas}</Panel>}
       {panel==='settings'&&<Panel label="设置" close={close}>
-        <Setting text="立体互动" value={mode==='model'} icon={<Box/>} onChange={()=>{setMarket(false);setMode(mode==='model'?'nook':'model')}}/>
+        <Setting text="显示实时时钟" value={showClock} icon={<Clock/>} onChange={()=>setShowClock(!showClock)}/>
         <Setting text="节能模式" value={eco} icon={<Leaf/>} onChange={()=>setEco(!eco)}/>
         <Setting text="计时结束提醒" value={bell} icon={<Bell/>} onChange={()=>setBell(!bell)}/>
         {!field&&<Setting text="窗边灯笼" value={lamp} icon={<Lamp/>} onChange={()=>setLamp(!lamp)}/>}
         <button className="line setting" onClick={()=>{close();setQuiet(true);notify('轻点画面或按 H 恢复界面')}}><span><EyeOff/>隐藏界面</span><small>H</small></button>
-        {native?.supported?<><button className="wide-btn" onClick={()=>{close();void window.qinghe?.setMode('wallpaper')}}><Wallpaper/>{native.interactive?'返回壁纸':'设为桌面壁纸'}</button>
-          <p>托盘或 {native.platform==='darwin'?'⌘':'Ctrl'} + Shift + 空格进入交互，按 Esc 返回壁纸。</p></>:<p>壁纸挂载在 Windows 和 macOS 桌面版中可用。</p>}
-        <p>{eco?'节能已开启，空闲时暂停动画。':mode==='model'?'立体模式空闲时自动降帧。':'水彩模式按需加载图像。'}数据保存在本机。</p>
+        {native?.supported&&<>
+          <button className="wide-btn" onClick={()=>{close();void window.qinghe?.setMode(wallpaper?'window':'wallpaper')}}>
+            <Wallpaper/>{wallpaper?'返回普通窗口':'设为桌面壁纸'}
+          </button>
+          <p>{native.platform==='darwin'?'⌘':'Ctrl'} + Shift + 空格切换壁纸与窗口。{wallpaper&&!native.direct?'桌面点击当前不可用，可从托盘打开窗口。':''}</p>
+        </>}
+        <p>日期与昼夜跟随本机时间。{eco?'节能已开启，环境动画暂停。':''}数据保存在本机。</p>
       </Panel>}
     </>}
-    {wallpaper&&timer.until&&<div className="running">{phaseName[timer.phase]}　{format(timer,now)}</div>}
-    {message&&!wallpaper&&<div role="status" className="notice">{message}</div>}
+    {wallpaper&&hidden&&!quiet&&timer.until&&<button className="running" onClick={()=>open('timer')}>{phaseName[timer.phase]}　{format(timer,now)}</button>}
+    {message&&<div role="status" className="notice">{message}</div>}
   </main>
 }
 createRoot(document.getElementById('root')!).render(<App/>)

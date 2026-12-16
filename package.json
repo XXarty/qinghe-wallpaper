@@ -1,7 +1,7 @@
 {
   "name": "qinghe-wallpaper",
   "productName": "青禾",
-  "version": "0.4.0",
+  "version": "0.5.0",
   "private": true,
   "description": "江南水彩交互壁纸 · 番茄钟、种植与 Lo-fi",
   "author": "Qinghe",
@@ -12,7 +12,8 @@
     "build": "tsc --noEmit && vite build",
     "test": "node --experimental-strip-types --test tests/*.test.ts desktop/*.test.cjs",
     "start": "npm run build && electron .",
-    "pack": "npm run build && electron-builder --publish never"
+    "pack": "npm run build && electron-builder --publish never",
+    "wallpaper": "npm run build && node scripts/wallpaper.mjs"
   },
   "build": {
     "appId": "com.xxarty.qinghe",
@@ -43,6 +44,17 @@
       "icon": "public/art/icon.png",
       "identity": null,
       "category": "public.app-category.productivity"
+    },
+    "nsis": {
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true,
+      "perMachine": false,
+      "allowElevation": false,
+      "packElevateHelper": false,
+      "createStartMenuShortcut": true,
+      "menuCategory": "青禾",
+      "deleteAppDataOnUninstall": false,
+      "include": "build/installer.nsh"
     }
   },
   "dependencies": {
@@ -50,13 +62,11 @@
     "koffi": "^3.5.0",
     "lucide-react": "^1.93.0",
     "react": "^19.3.1",
-    "react-dom": "^19.3.1",
-    "three": "^0.187.0"
+    "react-dom": "^19.3.1"
   },
   "devDependencies": {
     "@types/react": "^19.3.4",
     "@types/react-dom": "^19.3.0",
-    "@types/three": "^0.187.0",
     "@vitejs/plugin-react": "^6.3.1",
     "electron": "^42.11.18",
     "electron-builder": "^26.18.0",

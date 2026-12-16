@@ -3,7 +3,7 @@ on:
   workflow_dispatch:
   push:
     branches: [main]
-    paths: ['src/**', 'public/**', 'desktop/**', 'package*.json', 'index.html', 'vite.config.ts', 'tsconfig.json']
+    paths: ['src/**', 'public/**', 'desktop/**', 'scripts/**', 'tests/**', 'build/**', '.github/workflows/desktop.yml', 'package*.json', 'index.html', 'vite.config.ts', 'tsconfig.json']
 permissions:
   contents: read
 jobs:
@@ -31,4 +31,20 @@ jobs:
           path: |
             release/*.exe
             release/*.zip
+          if-no-files-found: error
+  wallpaper-engine:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci --ignore-scripts
+      - run: npm run wallpaper
+      - uses: actions/upload-artifact@v6
+        with:
+          name: Qinghe-Wallpaper-Engine
+          path: release/wallpaper-engine/
           if-no-files-found: error

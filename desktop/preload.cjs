@@ -2,13 +2,17 @@
 
 const { contextBridge, ipcRenderer } = require('electron')
 
+function subscribe(channel, listener) {
+  const handler = (_event, value) => listener(value)
+  ipcRenderer.on(channel, handler)
+  return () => ipcRenderer.removeListener(channel, handler)
+}
+
 contextBridge.exposeInMainWorld('qinghe', {
   status: () => ipcRenderer.invoke('qinghe:status'),
   setMode: mode => ipcRenderer.invoke('qinghe:mode', mode),
-  onStatus(listener) {
-    const handler = (_event, status) => listener(status)
-    ipcRenderer.on('qinghe:changed', handler)
-    return () => ipcRenderer.removeListener('qinghe:changed', handler)
-  },
+  onStatus: listener => subscribe('qinghe:changed', listener),
+  onPointer: listener => subscribe('qinghe:pointer', listener),
+  onResume: listener => subscribe('qinghe:resume', listener),
   notify: (title, body) => ipcRenderer.send('qinghe:notify', title, body),
 })

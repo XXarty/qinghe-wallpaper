@@ -2,12 +2,13 @@
 
 const {
   app, BaseWindow, WebContentsView, Tray, Menu, nativeImage, globalShortcut,
-  ipcMain, Notification, screen, powerMonitor, dialog,
+  ipcMain, Notification, screen, powerMonitor, dialog, shell,
 } = require('electron')
 const fs = require('node:fs')
 const path = require('node:path')
 const { pathToFileURL } = require('node:url')
 const { mount } = require('./native.cjs')
+const { desktopInput, insets } = require('./pointer.cjs')
 
 const mac = process.platform === 'darwin'
 const supported = mac || process.platform === 'win32'
@@ -17,7 +18,7 @@ const icon = path.join(__dirname, '../dist/art/tray.png')
 const backgroundColor = '#182821'
 const modes = ['window', 'wallpaper']
 
-let controller, scene, viewParent, tray, wallpaper, overlay, savedMode
+let controller, scene, viewParent, tray, wallpaper, savedMode
 let error, healthCheck, resizeTimer
 let shortcutActive = false
 let quitting = false
@@ -26,8 +27,9 @@ const powerPauses = new Set()
 function status() {
   return {
     platform: process.platform, supported, error,
-    mode: wallpaper && !overlay ? 'wallpaper' : 'window',
-    interactive: Boolean(overlay),
+    mode: wallpaper ? 'wallpaper' : 'window',
+    direct: Boolean(wallpaper?.input?.ready),
+    insets: wallpaper ? insets(screen.getPrimaryDisplay()) : undefined,
   }
 }
 
@@ -39,17 +41,35 @@ function remember(mode) {
   }
 }
 
+function notifyStatus() {
+  if (!quitting && scene && !scene.webContents.isDestroyed()) {
+    scene.webContents.send('qinghe:changed',status())
+    updateTray()
+  }
+}
+
 function updateTray() {
   if (!tray) return
   const keys = shortcutActive ? (mac ? '    ⇧⌘空格' : '    Ctrl+Shift+空格') : ''
-  const action = overlay ? '返回壁纸' : wallpaper ? '桌面交互' : '设为桌面壁纸'
-  tray.setContextMenu(Menu.buildFromTemplate([
-    { label: action + keys, click: toggle },
-    { label: '打开普通窗口', click: () => changeMode('window') },
+  const options = [
+    { label: (wallpaper ? '取消壁纸并打开窗口' : '设为桌面壁纸') + keys, click: toggle },
     { label: '全屏切换', enabled: !wallpaper, click: fullscreen },
-    { type: 'separator' },
-    { label: '退出青禾', click: () => app.quit() },
-  ]))
+  ]
+  if (wallpaper) {
+    const direct = Boolean(wallpaper.input?.ready)
+    options.push({ label: direct ? '已启用桌面空白处点击检测' :
+      (mac ? '桌面点击需辅助功能权限，可改用窗口' : '桌面点击不可用，请改用窗口'), enabled: false })
+  }
+  if (app.isPackaged) {
+    options.push({ type:'separator' })
+    options.push({ label: mac ? '在访达中显示青禾' : '打开系统卸载页面…', click: () => {
+      if (mac) shell.showItemInFolder(path.resolve(path.dirname(app.getPath('exe')), '../..'))
+      else void shell.openExternal('ms-settings:appsfeatures').catch(() =>
+        dialog.showMessageBox({message:'请在系统设置的“已安装的应用”中找到青禾并卸载。'}))
+    } })
+  }
+  options.push({ type:'separator' }, { label: '退出青禾', click: () => app.quit() })
+  tray.setContextMenu(Menu.buildFromTemplate(options))
 }
 
 function resizeView(host) {
@@ -75,27 +95,23 @@ function syncPower() {
   // classify the wallpaper as fully occluded and freeze its animation.
   scene.webContents.setBackgroundThrottling(paused || viewParent !== wallpaper?.host)
   scene.setVisible(!paused)
+  wallpaper?.input?.pause(paused)
 }
 
 function powerChanged(cause, paused) {
   if (paused) powerPauses.add(cause)
   else powerPauses.delete(cause)
   syncPower()
-  if (!paused) refreshDesktop()
-}
-
-function releaseOverlay() {
-  const previous = overlay
-  overlay = null
-  if (!previous || previous.isDestroyed()) return
-  if (mac && previous.isSimpleFullScreen()) previous.setSimpleFullScreen(false)
-  previous.destroy()
+  if (!paused) {
+    refreshDesktop()
+    if (!quitting && scene && !scene.webContents.isDestroyed()) scene.webContents.send('qinghe:resume')
+  }
 }
 
 function releaseWallpaper() {
   clearInterval(healthCheck)
   clearTimeout(resizeTimer)
-  releaseOverlay()
+  wallpaper?.input?.stop()
   const previous = wallpaper
   wallpaper = null
   if (previous && !previous.host.isDestroyed()) previous.host.destroy()
@@ -110,32 +126,6 @@ function showController() {
   scene.webContents.focus()
 }
 
-function showOverlay() {
-  if (!wallpaper || overlay) return
-  const host = new BaseWindow({
-    ...screen.getPrimaryDisplay().bounds, title: '青禾', icon, show: false,
-    frame: false, hasShadow: false, enableLargerThanScreen: true, backgroundColor,
-  })
-  overlay = host
-  host.on('resize', () => resizeView(host))
-  const dismiss = () => setImmediate(() => {
-    if (overlay === host && !quitting) changeMode('wallpaper')
-  })
-  host.on('close', event => {
-    if (!quitting && overlay === host) {
-      event.preventDefault()
-      dismiss()
-    }
-  })
-  host.on('minimize', dismiss)
-  moveScene(host)
-  host.show()
-  if (mac) host.setSimpleFullScreen(true)
-  host.focus()
-  scene.webContents.focus()
-  wallpaper.host.hide()
-}
-
 function recover(message) {
   if (quitting || !wallpaper) return
   changeMode('window', message)
@@ -145,15 +135,7 @@ function showWallpaper() {
   if (!supported) throw new Error('当前系统仅支持交互窗口')
   if (!tray && !shortcutActive) throw new Error('托盘和快捷键均不可用，已保留交互窗口')
   const bounds = screen.getPrimaryDisplay().bounds
-  if (wallpaper) {
-    const { host, native } = wallpaper
-    moveScene(host)
-    host.showInactive()
-    native.layout(bounds)
-    resizeView(host)
-    releaseOverlay()
-    return
-  }
+  if (wallpaper) return
   const host = new BaseWindow({
     ...bounds, ...(mac ? { type: 'desktop' } : {}),
     title: '青禾', show: false, frame: false, hasShadow: false, skipTaskbar: true,
@@ -176,6 +158,15 @@ function showWallpaper() {
   native.layout(bounds)
   resizeView(host)
   controller.hide()
+  try {
+    wallpaper.input = desktopInput(host, screen.getPrimaryDisplay(), event => {
+      if (!quitting && wallpaper?.host === host && !scene.webContents.isDestroyed()) {
+        scene.webContents.send('qinghe:pointer',event)
+      }
+    }, notifyStatus)
+  } catch (err) {
+    console.warn('无法检查桌面空白区域，可用托盘切回窗口',err.message)
+  }
   if (native.connected) {
     healthCheck = setInterval(() => {
       if (!native.connected()) recover('桌面连接已断开，请重新设置壁纸')
@@ -188,7 +179,6 @@ function changeMode(mode, reason) {
   error = reason
   try {
     if (mode === 'wallpaper') showWallpaper()
-    else if (mode === 'interactive') showOverlay()
     else showController()
   } catch (err) {
     console.warn('无法切换桌面模式', err)
@@ -204,7 +194,7 @@ function changeMode(mode, reason) {
 }
 
 function toggle() {
-  changeMode(wallpaper && !overlay ? 'interactive' : 'wallpaper')
+  changeMode(wallpaper ? 'window' : 'wallpaper')
 }
 
 function fullscreen() {
@@ -213,14 +203,17 @@ function fullscreen() {
 
 function refreshDesktop() {
   if (!wallpaper) return
+  wallpaper.input?.pause(true)
   clearTimeout(resizeTimer)
   resizeTimer = setTimeout(() => {
     if (!wallpaper || quitting) return
     try {
       const bounds = screen.getPrimaryDisplay().bounds
       wallpaper.native.layout(bounds)
-      if (overlay && !mac) overlay.setBounds(bounds)
+      wallpaper.input?.resize(screen.getPrimaryDisplay())
       resizeView(viewParent)
+      syncPower()
+      notifyStatus()
     } catch {
       recover('显示器配置已改变，请重新设置壁纸')
     }
@@ -259,10 +252,7 @@ function setupRenderer(contents) {
   contents.session.setPermissionRequestHandler((wc, permission, respond) => respond(permit(wc, permission)))
   contents.on('before-input-event', (event, key) => {
     if (key.type !== 'keyDown' || key.isAutoRepeat) return
-    if (overlay && key.key === 'Escape') {
-      event.preventDefault()
-      changeMode('wallpaper')
-    } else if (!mac && key.key === 'F11') {
+    if (!mac && key.key === 'F11') {
       event.preventDefault()
       fullscreen()
     }
@@ -287,10 +277,10 @@ function setupRenderer(contents) {
 async function start() {
   if (process.platform === 'win32') app.setAppUserModelId('com.xxarty.qinghe')
   savedMode = path.join(app.getPath('userData'), 'desktop-mode')
-  let initial = 'window'
+  let initial = supported ? 'wallpaper' : 'window'
   if (supported) {
     try {
-      if (fs.readFileSync(savedMode, 'utf8') === 'wallpaper') initial = 'wallpaper'
+      if (fs.readFileSync(savedMode, 'utf8') === 'window') initial = 'window'
     } catch { /* New profile or unavailable preferences. */ }
   }
 
@@ -322,7 +312,7 @@ async function start() {
   setupTray()
   changeMode(initial)
   app.on('second-instance', () => changeMode('window'))
-  app.on('activate', () => { if (wallpaper && !overlay) changeMode('window') })
+  app.on('activate', () => { if (wallpaper) changeMode('window') })
   screen.on('display-added', refreshDesktop)
   screen.on('display-removed', refreshDesktop)
   screen.on('display-metrics-changed', refreshDesktop)

@@ -20,10 +20,15 @@ export function Panel({label,close,children,position='right'}:{
   </section>
 }
 
-export function TimerPanel({timer,set,toggle,now}:{
-  timer:Timer,set:(t:Timer)=>void,toggle:()=>void,now:number
+export function TimerPanel({timer,set,toggle,now,embedded}:{
+  timer:Timer,set:(t:Timer)=>void,toggle:()=>void,now:number,embedded:boolean
 }){
   const [mins,setMins]=useState(String(timer.lengths[timer.phase]))
+  const adjust=(by:number)=>{
+    const n=Math.min(90,Math.max(1,timer.lengths[timer.phase]+by))
+    setMins(String(n))
+    set(configure(timer,{[timer.phase]:n}))
+  }
   const apply=()=>{
     const n=Number(mins)
     if(n>=1&&n<=90&&Number.isInteger(n))set(configure(timer,{[timer.phase]:n}))
@@ -40,8 +45,12 @@ export function TimerPanel({timer,set,toggle,now}:{
       <button className="icon" aria-label="重置" title="重置" onClick={()=>set(reset(timer))}><RotateCcw/></button>
     </div>
     <div className="line duration"><label htmlFor="mins">{phaseName[timer.phase]}时长</label>
-      <div><input id="mins" type="number" min="1" max="90" value={mins} onChange={e=>setMins(e.target.value)}
-        onBlur={apply} onKeyDown={e=>{if(e.key==='Enter')e.currentTarget.blur()}}/> 分钟</div></div>
+      {embedded?<div className="nudge">
+        <button aria-label="缩短一分钟" onClick={()=>adjust(-1)}>−</button>
+        <span>{mins} 分钟</span>
+        <button aria-label="延长一分钟" onClick={()=>adjust(1)}>＋</button>
+      </div>:<div><input id="mins" type="number" min="1" max="90" value={mins} onChange={e=>setMins(e.target.value)}
+        onBlur={apply} onKeyDown={e=>{if(e.key==='Enter')e.currentTarget.blur()}}/> 分钟</div>}</div>
     <p>已完成 {timer.done} 次专注 · 每四轮长休一次</p>
   </>
 }

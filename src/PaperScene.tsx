@@ -1,8 +1,11 @@
 import { useEffect, useRef, useState, type CSSProperties } from 'react'
 import { PaperGarden } from './PaperGarden'
-import type { SceneActions, SceneState } from './world/scene'
+import type { Farm } from './farm/model'
 import { daylight } from './daylight'
 import './paper.css'
+
+type SceneState={field:boolean,eco:boolean,farm:Farm,lamp:boolean,now:number,wallpaper:boolean,paused:boolean}
+type SceneActions={action:(key:string)=>void,hover:(key:string,x:number,y:number)=>void}
 
 const roomSpots:[string,number,number,number,number][]=[
   ['duck',43,45,7.4,7],
@@ -38,7 +41,7 @@ function RoomFrame(){
 
 function Street({field}:{field:boolean}){
   // The feet trace lines towards the same vanishing point as the stone road.
-  // The sprite atlas is baked from the articulated villagers in world/people.
+  // The same eight-frame sequences animate both outdoor views.
   return <div className={'street'+(field?' market':'')} aria-hidden="true">
     <i className="walker porter"><i/></i>
     <i className="walker neighbor"><i/></i>
@@ -70,7 +73,7 @@ export function PaperScene({config,action,hover,tips,market}:SceneActions&{confi
   useEffect(()=>{
     if(area.current)area.current.scrollLeft=(area.current.scrollWidth-area.current.clientWidth)/2
   },[field,market])
-  const muted=eco||hidden
+  const muted=eco||hidden||config.paused
   // Keep the street, tea steam and reflections on one slow clock. CSS
   // animation timelines stay paused between samples, including in wallpaper
   // mode where compositor-only animations otherwise run at display refresh.

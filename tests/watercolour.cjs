@@ -15,7 +15,7 @@ async function exercise(page, origin) {
   await page.clock.setFixedTime(new Date(first))
   await page.addInitScript(() => {
     if (!localStorage.getItem('qinghe.v1')) {
-      localStorage.setItem('qinghe.v1', JSON.stringify({ view: 'rear', sea: true }))
+      localStorage.setItem('qinghe.v1', JSON.stringify({ mode: 'model', view: 'rear', sea: true }))
     }
   })
   await page.goto(origin)
@@ -83,9 +83,19 @@ async function exercise(page, origin) {
   assert([6,7,10,11].every(i => end.farm.plots[i] === null))
   await page.getByText('回书房', {exact:true}).click()
   await click('设置')
-  await page.getByRole('switch', {name: '立体互动'}).click()
-  await page.getByRole('status').filter({ hasText: '已切换到水彩画面' }).waitFor()
-  assert.equal((await read()).mode, 'nook')
+  assert.equal(await page.getByRole('switch', {name: '立体互动'}).count(), 0)
+  assert.equal(await page.locator('canvas').count(), 0)
+  assert.equal('mode' in (await read()), false)
+  assert.equal(await page.locator('time').textContent(), '10:20:00')
+  const showClock = page.getByRole('switch', { name: '显示实时时钟' })
+  await showClock.click()
+  await waitForSave(() => JSON.parse(localStorage.getItem('qinghe.v1')).clock === false)
+  assert.equal(await page.locator('time').count(), 0)
+  await page.reload()
+  await click('设置')
+  assert.equal(await page.locator('time').count(), 0)
+  await showClock.click()
+  await page.locator('time').waitFor()
   assert.deepEqual(errors, [])
 }
 

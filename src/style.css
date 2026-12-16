@@ -10,10 +10,8 @@
   --foot:clamp(15px,3.45vh,44px);
 }
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-html,body,#root,main,canvas{margin:0;width:100%;height:100%;overflow:hidden}
+html,body,#root,main{margin:0;width:100%;height:100%;overflow:hidden}
 body{background:#2a352f;user-select:none}
-canvas{position:absolute;inset:0;touch-action:manipulation}
-canvas{display:block}
 svg{width:1.38em;height:1.38em;stroke-width:1.65;fill:none;stroke:currentColor;flex-shrink:0}
 button,input{font:inherit;color:inherit}
 button{border:0;background:none;cursor:pointer;padding:0;display:inline-flex;align-items:center;justify-content:center;gap:9px;transition:color .18s,background .18s,transform .18s}
@@ -24,13 +22,21 @@ button:disabled{opacity:.55;cursor:default}
 .shade{position:absolute;inset:0;pointer-events:none;background:linear-gradient(180deg,#1b1b1bb0 0%,#131e2114 15%,transparent 23%,transparent 81%,#291e0b59 99%)}
 .outside .shade{background:linear-gradient(#162924cc,transparent 20%,transparent 78%,#111f18a6)}
 header,footer{position:absolute;display:flex;justify-content:space-between;align-items:center;left:var(--edge);right:var(--edge);pointer-events:none;filter:drop-shadow(0 1px 4px #171c1acf) drop-shadow(0 1px 1px #191d1b70)}
-header{top:clamp(16px,3.6vh,45px)}
+header{top:calc(var(--safe-top,0px) + clamp(16px,3.6vh,45px));z-index:1}
 .wordmark,.date,.travel,nav,.dock{display:flex;align-items:center}
 .wordmark{gap:.21em;font:clamp(32px,3vw,56px)/1 Brush,serif;letter-spacing:.04em}
 .wordmark svg{width:1.64em;height:.87em}
 .wordmark span{font-size:.38em;background:#ae382c;border-radius:3px;padding:3px 1px;line-height:1.03;align-self:flex-end;margin-bottom:.2em;color:#fff5cb;letter-spacing:0;border:1px solid #ffd9a16b}
-.date{font:clamp(17px,1.6vw,30px)/1 Brush,serif;gap:.62em;white-space:nowrap}
+.date{margin-left:auto;font:clamp(17px,1.6vw,30px)/1 Brush,serif;gap:.62em;white-space:nowrap}
 .date time{font:600 1.53em/1 var(--nums);letter-spacing:.024em}
+.date time{font-variant-numeric:lining-nums tabular-nums}
+.date time small{font-size:.67em;display:inline-block;text-align:left;min-width:1.38em;opacity:.93}
+.embedded{--foot:calc(var(--safe-bottom) + clamp(12px,2vh,30px))}
+.embedded header,.embedded footer{left:calc(var(--edge) + var(--safe-left));right:calc(var(--edge) + var(--safe-right))}
+.embedded .date{padding:.34em .64em;border-radius:2em;background:#2832264d}
+.nudge{display:flex;gap:.6em;align-items:center}
+.nudge button{width:34px;height:34px;border-radius:50%;background:#e1e7d9;font-size:18px}
+.nudge button:hover:not(:disabled){background:var(--jade);color:white}
 .date span{padding-left:.88em;margin-left:.22em;border-left:1px solid #ffffffc9;letter-spacing:.08em}
 footer{bottom:var(--foot);min-height:46px;z-index:3;font-size:clamp(17px,1.58vw,31px)}
 footer button,.dock{pointer-events:auto}
